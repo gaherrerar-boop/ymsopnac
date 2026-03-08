@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YMS · Gestión de Patio | ColdChain CD v4</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f0f2f5;--bg2:#ffffff;--bg3:#f7f8fa;--bg4:#eef0f4;
+  --border:#dde1e9;--border2:#c8cdd8;
+  --shadow:0 1px 4px rgba(30,40,70,0.08),0 4px 16px rgba(30,40,70,0.05);
+  --shadow2:0 2px 8px rgba(30,40,70,0.12);
+  --blue:#1a6cff;--blue2:#0051d4;--blue-bg:#eef3ff;--blue-b:#c0d0ff;
+  --green:#00875a;--green2:#006644;--green-bg:#e3fcef;--green-b:#a3e6c3;
+  --yellow:#b86f00;--yellow-bg:#fff8e1;--yellow-b:#fce08a;
+  --orange:#c04b00;--orange-bg:#fff3ec;--orange-b:#ffc49e;
+  --red:#c9222f;--red2:#a31b26;--red-bg:#fff0f1;--red-b:#fdb4ba;
+  --purple:#5b21b6;--purple-bg:#f3f0ff;--purple-b:#c4b5fd;
+  --teal:#0e7490;--teal-bg:#ecfeff;--teal-b:#a5f3fc;
+  --text:#1a2233;--text2:#4a5568;--text3:#8a95a8;--text4:#b0bac8;
+  --font-h:'Sora',sans-serif;--font-b:'DM Sans',sans-serif;--font-m:'DM Mono',monospace;
+  --r:6px;--r2:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-b);font-size:13px;min-height:100vh}
+
+/* ═══ LOGIN ═══ */
+#login-screen{min-height:100vh;background:linear-gradient(135deg,#e8edf7 0%,#f4f6fb 50%,#e2e8f5 100%);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+#login-screen::before{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(26,108,255,0.04) 39px,rgba(26,108,255,0.04) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(26,108,255,0.04) 39px,rgba(26,108,255,0.04) 40px);pointer-events:none}
+.login-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 40px rgba(30,50,100,0.12);width:460px;max-width:95vw;padding:40px;position:relative;z-index:1;animation:fadeUp 0.4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.login-logo{font-family:var(--font-h);font-size:28px;font-weight:800;color:var(--blue);letter-spacing:-0.5px;margin-bottom:4px}
+.login-logo span{color:var(--text3);font-weight:300}
+.login-subtitle{font-size:11px;color:var(--text3);margin-bottom:28px;letter-spacing:0.5px;text-transform:uppercase}
+.login-field{margin-bottom:14px}
+.login-field label{display:block;font-family:var(--font-h);font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text3);margin-bottom:5px}
+.login-field input,.login-field select{width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--font-b);font-size:13px;padding:10px 12px;outline:none;transition:border-color 0.15s}
+.login-field input:focus,.login-field select:focus{border-color:var(--blue);background:var(--bg2)}
+.login-err{background:var(--red-bg);border:1px solid var(--red-b);color:var(--red);padding:9px 13px;border-radius:var(--r);font-size:12px;margin-bottom:14px;display:none}
+.login-btn{width:100%;padding:13px;background:var(--blue);color:#fff;border:none;border-radius:var(--r2);font-family:var(--font-h);font-size:14px;font-weight:700;cursor:pointer;transition:all 0.15s;margin-top:4px}
+.login-btn:hover{background:var(--blue2);box-shadow:0 4px 16px rgba(26,108,255,0.35)}
+.login-hint{font-size:10px;color:var(--text4);text-align:center;margin-top:14px;line-height:1.5}
+
+/* ═══ APP ═══ */
+#app{display:none;min-height:100vh;flex-direction:column}
+#app.visible{display:flex}
+
+/* ═══ HEADER ═══ */
+header{background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 22px;height:54px;position:sticky;top:0;z-index:200;box-shadow:0 1px 0 var(--border)}
+.h-left{display:flex;align-items:center;gap:16px}
+.h-logo{font-family:var(--font-h);font-size:20px;font-weight:800;color:var(--blue);letter-spacing:-0.5px}
+.h-logo span{color:var(--text3);font-weight:300}
+.h-cd{font-size:11px;color:var(--text3);font-weight:500;border-left:1px solid var(--border);padding-left:16px;text-transform:uppercase;letter-spacing:0.5px}
+.h-right{display:flex;align-items:center;gap:10px}
+.h-clock{font-family:var(--font-m);font-size:13px;color:var(--blue)}
+.h-live{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--green);text-transform:uppercase}
+.h-live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pls 1.4s ease infinite}
+@keyframes pls{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.6)}}
+.user-chip{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:5px 13px 5px 7px}
+.user-av{width:27px;height:27px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-h);font-size:11px;font-weight:700;color:#fff}
+.u-name{font-size:12px;font-weight:600;color:var(--text)}
+.u-role{font-size:10px;color:var(--text3)}
+.logout-btn{padding:5px 10px;font-size:11px;font-weight:600;border:1px solid var(--border2);border-radius:var(--r);background:transparent;color:var(--text3);cursor:pointer;transition:all 0.15s}
+.logout-btn:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+
+/* MSG BELL */
+.msg-bell{position:relative;cursor:pointer;padding:5px 8px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);display:flex;align-items:center;gap:5px;font-size:13px;transition:all 0.15s}
+.msg-bell:hover{border-color:var(--blue);background:var(--blue-bg)}
+.msg-bell-badge{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;border-radius:10px;padding:1px 5px;font-size:9px;font-weight:800;min-width:16px;text-align:center;display:none}
+.msg-bell-badge.show{display:block}
+
+/* ═══ NAV ═══ */
+nav{background:var(--bg2);border-bottom:2px solid var(--border);display:flex;align-items:stretch;padding:0 22px;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:6px;padding:0 16px;height:44px;font-family:var(--font-h);font-size:12px;font-weight:600;cursor:pointer;color:var(--text3);border-bottom:2.5px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all 0.15s}
+.tab:hover{color:var(--text2);background:var(--bg3)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab.locked{opacity:0.3;cursor:not-allowed;pointer-events:none}
+.tab-badge{background:var(--red);color:#fff;border-radius:10px;padding:1px 6px;font-size:9px;font-weight:800}
+
+/* ═══ MAIN ═══ */
+main{padding:16px 20px;flex:1;display:flex;flex-direction:column;gap:12px}
+.view{display:none}.view.active{display:contents}
+
+/* ROLE BANNER */
+.role-banner{display:flex;align-items:center;gap:10px;padding:9px 15px;border-radius:var(--r2);border:1px solid;font-size:12px}
+
+/* KPI */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:15px 17px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:box-shadow 0.15s}
+.kpi:hover{box-shadow:var(--shadow2)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--r2) var(--r2) 0 0}
+.kpi.blue::after{background:var(--blue)}.kpi.green::after{background:var(--green)}
+.kpi.red::after{background:var(--red)}.kpi.yellow::after{background:#d97706}
+.kpi.orange::after{background:var(--orange)}.kpi.purple::after{background:var(--purple)}
+.kpi.teal::after{background:var(--teal)}
+.kpi-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:9px}
+.kpi-value{font-family:var(--font-h);font-size:30px;font-weight:800;color:var(--text);line-height:1}
+.kpi-sub{font-size:11px;color:var(--text4);margin-top:4px}
+
+/* PANEL */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:12px 17px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.panel-title{font-family:var(--font-h);font-size:11px;font-weight:700;letter-spacing:0.5px;color:var(--text2);text-transform:uppercase}
+.panel-body{padding:15px 17px}
+
+/* GRIDS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.span2{grid-column:span 2}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:4px;font-family:var(--font-h);font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase}
+.badge.verde{background:var(--green-bg);color:var(--green);border:1px solid var(--green-b)}
+.badge.rojo{background:var(--red-bg);color:var(--red);border:1px solid var(--red-b)}
+.badge.azul{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-b)}
+.badge.amarillo{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-b)}
+.badge.naranja{background:var(--orange-bg);color:var(--orange);border:1px solid var(--orange-b)}
+.badge.gris{background:var(--bg4);color:var(--text3);border:1px solid var(--border2)}
+.badge.violeta{background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-b)}
+.badge.teal{background:var(--teal-bg);color:var(--teal);border:1px solid var(--teal-b)}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse}
+thead th{font-family:var(--font-h);font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text3);padding:9px 13px;text-align:left;background:var(--bg3);border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid var(--border);transition:background 0.1s}
+tbody tr:hover{background:var(--bg3)}
+tbody td{padding:10px 13px}
+.td-mono{font-family:var(--font-m);font-size:11px;color:var(--blue)}
+.td-bold{font-family:var(--font-h);font-weight:700;font-size:13px}
+
+/* BTNS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--r);font-family:var(--font-h);font-size:11px;font-weight:700;letter-spacing:0.3px;cursor:pointer;border:none;transition:all 0.15s;white-space:nowrap}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:var(--blue2);box-shadow:0 3px 10px rgba(26,108,255,0.3)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}.btn-ghost:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid var(--red-b)}.btn-danger:hover{background:var(--red);color:#fff}
+.btn-success{background:var(--green-bg);color:var(--green);border:1px solid var(--green-b)}.btn-success:hover{background:var(--green);color:#fff}
+.btn-warn{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-b)}.btn-warn:hover{background:var(--yellow);color:#fff}
+.btn-sm{padding:4px 10px;font-size:10px}
+.btn-group{display:flex;gap:6px;flex-wrap:wrap}
+
+/* FIELDS */
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-family:var(--font-h);font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text3)}
+.field input,.field select,.field textarea{background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--font-b);font-size:13px;padding:8px 11px;outline:none;transition:border-color 0.15s;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue);background:var(--bg2)}
+.field textarea{resize:vertical;min-height:60px}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,25,50,0.45);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:14px;box-shadow:0 20px 60px rgba(15,25,50,0.18);width:600px;max-width:95vw;max-height:90vh;overflow-y:auto;animation:modin 0.2s ease}
+.modal-lg{width:760px}
+.modal-xl{width:900px}
+@keyframes modin{from{opacity:0;transform:scale(0.95) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:17px 22px;border-bottom:1px solid var(--border)}
+.modal-title{font-family:var(--font-h);font-size:15px;font-weight:800;color:var(--text)}
+.modal-close{font-size:18px;color:var(--text3);cursor:pointer}.modal-close:hover{color:var(--red)}
+.modal-body{padding:22px}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;padding:13px 22px;border-top:1px solid var(--border);background:var(--bg3)}
+
+/* DOCK */
+.dock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px}
+.dock-cell{border-radius:var(--r2);border:1.5px solid var(--border);padding:11px 9px;text-align:center;cursor:pointer;transition:all 0.15s;min-height:106px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.dock-cell:hover{transform:translateY(-2px);box-shadow:var(--shadow2)}
+.dock-cell.libre{background:#f0fdf4;border-color:#86efac}
+.dock-cell.ocupado{background:#fff1f2;border-color:#fca5a5}
+.dock-cell.carga{background:#eff6ff;border-color:#93c5fd}
+.dock-cell.descarga{background:#fffbeb;border-color:#fcd34d}
+.dock-cell.bloqueado{background:var(--bg4);border-color:var(--border2);opacity:0.55}
+.dock-cell.mantencion{background:#faf5ff;border-color:#c4b5fd}
+.dock-num{font-family:var(--font-h);font-size:20px;font-weight:800}
+.dock-cell.libre .dock-num{color:#16a34a}.dock-cell.ocupado .dock-num{color:#dc2626}
+.dock-cell.carga .dock-num{color:#2563eb}.dock-cell.descarga .dock-num{color:#d97706}
+.dock-cell.bloqueado .dock-num{color:var(--text3)}.dock-cell.mantencion .dock-num{color:var(--purple)}
+.dock-estado{font-family:var(--font-h);font-size:8px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.dock-cell.libre .dock-estado{color:#16a34a}.dock-cell.ocupado .dock-estado{color:#dc2626}
+.dock-cell.carga .dock-estado{color:#2563eb}.dock-cell.descarga .dock-estado{color:#d97706}
+.dock-cell.bloqueado .dock-estado{color:var(--text3)}.dock-cell.mantencion .dock-estado{color:var(--purple)}
+.dock-info{font-size:9px;color:var(--text3);line-height:1.3;text-align:center}
+.dock-timer{position:absolute;bottom:5px;right:7px;font-family:var(--font-m);font-size:8px;color:var(--text4)}
+
+/* LEGEND */
+.legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3)}
+.legend-dot{width:10px;height:10px;border-radius:3px}
+
+/* SEC DIVIDER */
+.sec-div{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.sec-div-lbl{font-family:var(--font-h);font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text3);white-space:nowrap}
+.sec-div-line{flex:1;height:1px;background:var(--border)}
+
+/* METRIC ROW */
+.mr{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+.mr:last-child{border-bottom:none}
+.mr-lbl{font-size:12px;color:var(--text2)}
+.mr-val{font-family:var(--font-h);font-size:14px;font-weight:800;color:var(--text)}
+
+/* PROGRESS */
+.prog-bar{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;border-radius:3px}
+
+/* TAREA CARD */
+.tarea-card{background:var(--bg3);border:1.5px solid var(--border);border-left:4px solid var(--border2);border-radius:var(--r2);padding:13px 15px;margin-bottom:8px;cursor:pointer;transition:all 0.15s}
+.tarea-card:hover{box-shadow:var(--shadow2);background:var(--bg2)}
+.tarea-card.p1{border-left-color:var(--red)}.tarea-card.p2{border-left-color:var(--orange)}
+.tarea-card.p3{border-left-color:#d97706}.tarea-card.p4{border-left-color:var(--text4)}
+.tarea-card.en_curso{background:var(--blue-bg);border-color:var(--blue-b)}
+.tarea-card.completada{opacity:0.5}
+.tarea-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.tarea-id{font-family:var(--font-m);font-size:11px;color:var(--blue)}
+.tarea-chofer{font-family:var(--font-h);font-size:14px;font-weight:700;color:var(--text)}
+.tarea-tipo{font-size:12px;color:var(--text2);margin-top:2px}
+.tarea-meta{display:flex;gap:10px;margin-top:7px;font-size:11px;color:var(--text3);flex-wrap:wrap}
+
+/* CHOFER CARD */
+.chofer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:10px}
+.chofer-card{background:var(--bg2);border:1.5px solid var(--border);border-left:4px solid var(--border);border-radius:var(--r2);padding:14px;box-shadow:var(--shadow);transition:all 0.15s;cursor:pointer}
+.chofer-card:hover{box-shadow:var(--shadow2)}
+.chofer-card.activo{border-left-color:var(--green)}.chofer-card.en_tarea{border-left-color:var(--blue)}
+.chofer-card.pausa{border-left-color:#d97706}.chofer-card.inactivo{border-left-color:var(--text4);opacity:0.7}
+.chofer-av{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--font-h);font-size:14px;font-weight:800;color:#fff}
+.chofer-nm{font-family:var(--font-h);font-size:13px;font-weight:700;color:var(--text)}
+.chofer-eq{font-size:11px;color:var(--text3)}
+.c-stat-v{font-family:var(--font-h);font-size:18px;font-weight:800;color:var(--text)}
+.c-stat-l{font-size:9px;color:var(--text4);text-transform:uppercase;letter-spacing:0.5px}
+
+/* GATE */
+.gate-lane{display:flex;align-items:center;gap:12px;padding:11px 15px;background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r);margin-bottom:8px}
+.gate-n{font-family:var(--font-h);font-size:18px;font-weight:800;color:var(--text3);width:26px;text-align:center}
+.gate-light{width:14px;height:14px;border-radius:50%}
+.gate-light.g{background:#22c55e;box-shadow:0 0 8px #22c55e80}
+.gate-light.r{background:#ef4444;box-shadow:0 0 8px #ef444480}
+.gate-light.y{background:#eab308;box-shadow:0 0 8px #eab30880}
+.gate-info{flex:1}
+.gate-placa{font-family:var(--font-m);font-size:13px;color:var(--blue)}
+.gate-desc{font-size:11px;color:var(--text3)}
+.gate-time{font-family:var(--font-m);font-size:11px;color:var(--text4)}
+
+/* ALERT FEED */
+.alert-item{display:flex;gap:11px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.alert-item:last-child{border-bottom:none}
+.alert-ico{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.alert-ico.r{background:var(--red-bg)}.alert-ico.y{background:var(--yellow-bg)}
+.alert-ico.b{background:var(--blue-bg)}.alert-ico.g{background:var(--green-bg)}
+.alert-txt{font-size:12px;color:var(--text2);line-height:1.4}
+.alert-txt strong{color:var(--text);font-weight:700}
+.alert-time{font-family:var(--font-m);font-size:10px;color:var(--text4);margin-top:3px}
+
+/* TIMELINE */
+.timeline{border-left:2px solid var(--border);padding-left:16px;margin-left:6px}
+.tl-item{position:relative;margin-bottom:13px}
+.tl-item::before{content:'';position:absolute;left:-21px;top:4px;width:9px;height:9px;border-radius:50%;border:2px solid var(--bg2)}
+.tl-item.done::before{background:var(--green)}
+.tl-item.active::before{background:var(--blue);animation:tlp 1.4s ease infinite}
+.tl-item.pending::before{background:var(--border2)}
+@keyframes tlp{0%,100%{box-shadow:0 0 0 0 rgba(26,108,255,0.4)}50%{box-shadow:0 0 0 5px rgba(26,108,255,0)}}
+.tl-t{font-family:var(--font-m);font-size:10px;color:var(--text4)}
+.tl-x{font-size:12px;color:var(--text2);margin-top:2px}
+.tl-x strong{color:var(--text)}
+
+/* TEMP */
+.temp{font-family:var(--font-m);font-size:14px;font-weight:500}
+.temp.frio{color:#2563eb}.temp.cong{color:var(--purple)}.temp.ok{color:var(--green)}
+.temp.alerta{color:var(--red);animation:blk 1s step-end infinite}
+@keyframes blk{50%{opacity:0}}
+
+/* ═══ PATIO VISUAL ═══ */
+.yard-container{background:#e8edf5;border:1.5px solid var(--border2);border-radius:var(--r2);padding:16px;overflow:auto;min-height:500px}
+.yard-canvas{position:relative;width:900px;min-height:520px;margin:0 auto}
+.yard-section-lbl{font-family:var(--font-h);font-size:9px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+
+/* EDIFICIO */
+.y-bldg{position:absolute;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--font-h);font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#fff;text-align:center;line-height:1.3}
+.y-bldg.frio{background:linear-gradient(135deg,#1e40af,#1a6cff)}
+.y-bldg.cong{background:linear-gradient(135deg,#5b21b6,#7c3aed)}
+.y-bldg.desp{background:linear-gradient(135deg,#065f46,#059669)}
+.y-bldg.admin{background:linear-gradient(135deg,#374151,#6b7280)}
+
+/* ANDEN */
+.y-anden{position:absolute;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s;border:2px solid}
+.y-anden:hover{transform:scale(1.08);z-index:10;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+.y-anden.libre{background:#dcfce7;border-color:#4ade80}
+.y-anden.ocupado{background:#fee2e2;border-color:#f87171}
+.y-anden.carga{background:#dbeafe;border-color:#60a5fa}
+.y-anden.descarga{background:#fef3c7;border-color:#fbbf24}
+.y-anden.mantencion{background:#ede9fe;border-color:#a78bfa}
+.y-anden.bloqueado{background:#f1f5f9;border-color:#94a3b8;opacity:0.5}
+.y-anden-num{font-family:var(--font-h);font-size:10px;font-weight:800;line-height:1}
+.y-anden.libre .y-anden-num{color:#15803d}
+.y-anden.ocupado .y-anden-num{color:#dc2626}
+.y-anden.carga .y-anden-num{color:#1d4ed8}
+.y-anden.descarga .y-anden-num{color:#b45309}
+.y-anden.mantencion .y-anden-num{color:#7c3aed}
+.y-anden.bloqueado .y-anden-num{color:#64748b}
+.y-anden-pat{font-family:var(--font-m);font-size:7px;color:#374151;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52px}
+
+/* PARKING SLOT */
+.y-slot{position:absolute;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s;border:1.5px solid}
+.y-slot:hover{transform:scale(1.1);z-index:10;box-shadow:0 3px 8px rgba(0,0,0,0.12)}
+.y-slot.libre{background:#f0fdf4;border-color:#86efac}
+.y-slot.ocupado{background:#fff1f2;border-color:#fca5a5}
+.y-slot.reservado{background:#fefce8;border-color:#fde047}
+.y-slot.fijo{background:#eff6ff;border-color:#93c5fd}
+.y-slot-num{font-family:var(--font-m);font-size:8px;font-weight:700;color:#374151}
+.y-slot.ocupado .y-slot-num{color:#dc2626}
+.y-slot.fijo .y-slot-num{color:#1d4ed8}
+.y-slot-pat{font-family:var(--font-m);font-size:7px;color:#64748b;margin-top:1px;max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* TRUCK on map */
+.y-truck{position:absolute;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:8px;z-index:15;cursor:pointer;transition:all 0.3s;text-align:center;border:1.5px solid}
+.y-truck:hover{transform:scale(1.3);z-index:20;box-shadow:0 3px 10px rgba(0,0,0,0.2)}
+
+/* ROAD */
+.y-road{position:absolute;background:rgba(180,190,210,0.35);border-radius:2px}
+.y-road-lbl{position:absolute;font-family:var(--font-h);font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text4)}
+
+/* COMPASS */
+.y-compass{position:absolute;top:8px;right:10px;width:40px;height:40px;border:2px solid var(--border);border-radius:50%;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-family:var(--font-h);font-size:9px;font-weight:800;color:var(--blue)}
+
+/* YARD LEGEND */
+.yard-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+.yl-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text3)}
+.yl-dot{width:12px;height:12px;border-radius:2px;border:1.5px solid}
+
+/* ═══ MENSAJERÍA ═══ */
+.msg-panel{position:fixed;right:20px;bottom:20px;width:380px;background:var(--bg2);border:1.5px solid var(--border);border-radius:14px;box-shadow:0 16px 50px rgba(15,25,50,0.18);z-index:800;display:none;flex-direction:column;overflow:hidden;animation:msgUp 0.25s ease}
+.msg-panel.open{display:flex}
+@keyframes msgUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.msg-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--blue);color:#fff}
+.msg-header-title{font-family:var(--font-h);font-size:13px;font-weight:700}
+.msg-header-right{display:flex;align-items:center;gap:8px}
+.msg-close{cursor:pointer;font-size:16px;opacity:0.8}.msg-close:hover{opacity:1}
+.msg-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--bg3)}
+.msg-tab{flex:1;padding:9px;font-family:var(--font-h);font-size:10px;font-weight:700;text-align:center;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;transition:all 0.15s}
+.msg-tab.active{color:var(--blue);border-bottom-color:var(--blue);background:var(--bg2)}
+.msg-list{height:280px;overflow-y:auto;padding:10px}
+.msg-item{display:flex;gap:9px;margin-bottom:12px;align-items:flex-start}
+.msg-item.mine{flex-direction:row-reverse}
+.msg-av{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--font-h);font-size:10px;font-weight:800;color:#fff;flex-shrink:0}
+.msg-bubble{max-width:240px;padding:8px 11px;border-radius:10px;font-size:12px;line-height:1.4}
+.msg-item:not(.mine) .msg-bubble{background:var(--bg3);border:1px solid var(--border);color:var(--text)}
+.msg-item.mine .msg-bubble{background:var(--blue);color:#fff}
+.msg-meta{font-size:9px;margin-top:3px;color:var(--text4)}
+.msg-item.mine .msg-meta{text-align:right}
+.msg-task-tag{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,0.2);padding:1px 5px;border-radius:3px;font-size:9px;margin-bottom:3px}
+.msg-item:not(.mine) .msg-task-tag{background:var(--blue-bg);color:var(--blue)}
+.msg-input-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border);background:var(--bg3)}
+.msg-input{flex:1;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r);padding:7px 10px;font-size:12px;font-family:var(--font-b);color:var(--text);outline:none;transition:border-color 0.15s}
+.msg-input:focus{border-color:var(--blue)}
+.msg-send{padding:7px 12px;background:var(--blue);color:#fff;border:none;border-radius:var(--r);cursor:pointer;font-size:13px}
+.msg-to-sel{width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r);padding:6px 10px;font-size:11px;font-family:var(--font-b);color:var(--text);outline:none;margin-bottom:8px}
+.notif-item{padding:10px 12px;border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.1s}
+.notif-item:hover{background:var(--bg3)}
+.notif-item.unread{background:var(--blue-bg);border-left:3px solid var(--blue)}
+.notif-title{font-family:var(--font-h);font-size:12px;font-weight:700;color:var(--text)}
+.notif-body{font-size:11px;color:var(--text3);margin-top:2px}
+.notif-time{font-family:var(--font-m);font-size:9px;color:var(--text4);margin-top:3px}
+
+/* ═══ SETUP FLOTA ═══ */
+.fleet-table{width:100%;border-collapse:collapse}
+.fleet-table thead th{background:var(--bg3);font-family:var(--font-h);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);padding:9px 13px;border-bottom:1px solid var(--border);text-align:left}
+.fleet-table tbody td{padding:9px 13px;border-bottom:1px solid var(--border);font-size:12px}
+.fleet-table tbody tr:hover{background:var(--bg3)}
+.fleet-row-active{background:var(--green-bg)}
+.temp-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-family:var(--font-m);font-size:11px;font-weight:600}
+.temp-ok{background:var(--green-bg);color:var(--green)}
+.temp-warn{background:var(--yellow-bg);color:var(--yellow)}
+.temp-crit{background:var(--red-bg);color:var(--red)}
+
+/* TOAST */
+#toasts{position:fixed;bottom:80px;left:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--bg2);border:1.5px solid var(--border);border-radius:10px;padding:11px 15px;display:flex;align-items:center;gap:9px;font-size:12px;color:var(--text);box-shadow:0 8px 24px rgba(30,50,100,0.14);animation:tin 0.25s ease;max-width:300px}
+.toast.verde{border-left:4px solid var(--green)}.toast.azul{border-left:4px solid var(--blue)}
+.toast.rojo{border-left:4px solid var(--red)}.toast.amarillo{border-left:4px solid #d97706}
+@keyframes tin{from{opacity:0;transform:translateX(-15px)}to{opacity:1;transform:translateX(0)}}
+
+/* ACCESS DENIED */
+.access-denied{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px;text-align:center;color:var(--text3);gap:10px}
+.access-denied-icon{font-size:48px}
+.access-denied-title{font-family:var(--font-h);font-size:17px;font-weight:800;color:var(--text2)}
+
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:var(--bg3)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}.span2{grid-column:span 1}}
+@media(max-width:600px){.kpi-strip{grid-template-columns:repeat(2,1fr)};main{padding:10px}}
+
+
+</style>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">YMS<span>/CD</span></div>
+    <div class="login-subtitle">Sistema de Gestión de Patio · ColdChain Chile</div>
+    <div class="login-field">
+      <label>Usuario</label>
+      <input id="ln-user" type="text" placeholder="Ingresa tu usuario" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-field">
+      <label>Contraseña</label>
+      <input id="ln-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div id="login-err" class="login-err">❌ Usuario o contraseña incorrectos.</div>
+    <button class="login-btn" onclick="doLogin()">Ingresar al Sistema →</button>
+    <div class="login-hint">
+      Ingresa con tu usuario y contraseña.<br>
+      <span style="color:var(--text4);font-size:9px">Los demás accesos los gestiona el administrador del sistema.</span>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="h-left">
+      <div class="h-logo">YMS<span>/CD</span></div>
+      <div class="h-cd" id="h-cd-name">CD Santiago Centro</div>
+    </div>
+    <div class="h-right">
+      <div class="h-live"><div class="h-live-dot"></div>En Vivo</div>
+      <div class="h-clock" id="clock">00:00:00</div>
+      <div class="msg-bell" onclick="toggleMsg()" title="Mensajes y Notificaciones">
+        💬 <span id="msg-bell-count" class="msg-bell-badge">0</span>
+      </div>
+      <div class="user-chip">
+        <div class="user-av" id="u-av">S</div>
+        <div>
+          <div class="u-name" id="u-name">—</div>
+          <div class="u-role" id="u-role-lbl">—</div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">Cerrar sesión</button>
+    </div>
+  </header>
+  <nav id="main-nav"></nav>
+  <main id="main-content"></main>
+</div>
+
+<!-- PANEL DE MENSAJERÍA -->
+<div class="msg-panel" id="msg-panel">
+  <div class="msg-header">
+    <div class="msg-header-title">💬 Comunicaciones YMS</div>
+    <div class="msg-header-right">
+      <span id="msg-online-count" style="font-size:10px;opacity:0.8">● 3 en línea</span>
+      <span class="msg-close" onclick="toggleMsg()">✕</span>
+    </div>
+  </div>
+  <div class="msg-tabs">
+    <div class="msg-tab active" onclick="switchMsgTab('chat')" id="msg-tab-chat">💬 Chat</div>
+    <div class="msg-tab" onclick="switchMsgTab('notif')" id="msg-tab-notif">🔔 Avisos <span id="notif-count-badge" style="background:var(--red);color:#fff;border-radius:8px;padding:1px 5px;font-size:9px;margin-left:3px">0</span></div>
+    <div class="msg-tab" onclick="switchMsgTab('broadcast')" id="msg-tab-broadcast">📢 Difusión</div>
+  </div>
+  <div id="msg-chat-panel">
+    <div style="padding:8px 12px;background:var(--bg3);border-bottom:1px solid var(--border)">
+      <select class="msg-to-sel" id="msg-to" onchange="loadConvo()">
+        <option value="">— Seleccionar destinatario —</option>
+      </select>
+    </div>
+    <div class="msg-list" id="msg-list"><div style="text-align:center;padding:40px;color:var(--text3);font-size:12px">Selecciona un destinatario para chatear</div></div>
+    <div class="msg-input-row">
+      <input class="msg-input" id="msg-input" placeholder="Escribe un mensaje..." onkeydown="if(event.key==='Enter')sendMsg()">
+      <button class="msg-send" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+  <div id="msg-notif-panel" style="display:none">
+    <div class="msg-list" id="notif-list" style="height:340px"></div>
+  </div>
+  <div id="msg-broadcast-panel" style="display:none">
+    <div style="padding:12px">
+      <div class="field" style="margin-bottom:10px">
+        <label>Mensaje de difusión</label>
+        <textarea id="broadcast-text" style="background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r);padding:8px;font-family:var(--font-b);font-size:12px;width:100%;resize:none;height:80px;outline:none" placeholder="Mensaje para todos los usuarios del turno..."></textarea>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>Prioridad</label>
+        <select id="broadcast-prio" style="background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r);padding:7px;font-size:12px;width:100%;outline:none">
+          <option value="normal">Normal</option>
+          <option value="urgente">🔴 Urgente</option>
+          <option value="info">ℹ️ Informativo</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="sendBroadcast()">📢 Enviar a todos</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALES -->
+<div class="modal-overlay" id="modal-tarea">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">📋 Nueva Tarea para Chofer de Patio</div>
+      <div class="modal-close" onclick="closeM('modal-tarea')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field"><label>Tipo de Tarea</label>
+          <select id="nt-tipo"><option>Mover Trailer: Slot → Andén</option><option>Mover Trailer: Andén → Slot</option><option>Mover Trailer: Slot → Slot</option><option>Enganche de Trailer</option><option>Desenganche de Trailer</option><option>Revisión de Temperatura</option><option>Inspección de Sello</option><option>Traslado de Pallets</option><option>Otro</option></select>
+        </div>
+        <div class="field"><label>Prioridad</label>
+          <select id="nt-prio"><option value="1">🔴 Alta (urgente)</option><option value="2">🟠 Media</option><option value="3">🟡 Normal</option><option value="4">⚪ Baja</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Origen</label><input id="nt-orig" placeholder="Ej: Slot PA-14 / Andén A03"></div>
+        <div class="field"><label>Destino</label><input id="nt-dest" placeholder="Ej: Andén B02 / Slot PB-07"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Asignar a Chofer</label>
+          <select id="nt-chofer"><option value="C001">C001 · Rodrigo Valdés</option><option value="C002">C002 · Luis Herrera</option><option value="C003">C003 · Pedro Soto</option><option value="C004">C004 · Marcos Fuentes</option><option value="C005">C005 · José Navarro</option></select>
+        </div>
+        <div class="field"><label>Notificar al chofer</label>
+          <select id="nt-notif"><option value="1">✅ Sí, enviar aviso</option><option value="0">No notificar</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Patente / ID Trailer</label><input id="nt-trailer" placeholder="Ej: NKRS-72"></div>
+      <br>
+      <div class="field"><label>Instrucciones</label><textarea id="nt-inst" placeholder="Ej: Verificar temperatura antes de mover. Producto congelado."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeM('modal-tarea')">Cancelar</button>
+      <button class="btn btn-primary" onclick="crearTarea()">✅ Crear y Asignar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-anden">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">🚪 Gestionar Andén</div>
+      <div class="modal-close" onclick="closeM('modal-anden')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field"><label>Andén</label><input id="ma-id" readonly style="background:var(--blue-bg);color:var(--blue);font-weight:700"></div>
+        <div class="field"><label>Nuevo Estado</label>
+          <select id="ma-estado"><option value="libre">Libre</option><option value="carga">Cargando</option><option value="descarga">Descargando</option><option value="mantencion">Mantención</option><option value="bloqueado">Bloqueado</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Patente / Trailer</label><input id="ma-pat" placeholder="Patente del vehículo"></div>
+        <div class="field"><label>OT / Guía</label><input id="ma-ot" placeholder="N° de orden de trabajo"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Transportista</label><input id="ma-carrier" placeholder="Nombre empresa"></div>
+        <div class="field"><label>Temperatura (°C)</label><input id="ma-temp" type="number" placeholder="-18" step="0.1"></div>
+      </div>
+      <div class="field"><label>Observaciones</label><textarea id="ma-obs"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeM('modal-anden')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAnden()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SETUP FLOTA -->
+<div class="modal-overlay" id="modal-flota">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <div class="modal-title">🚛 Setup: Flota Fija del Patio</div>
+      <div class="modal-close" onclick="closeM('modal-flota')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field"><label>Patente</label><input id="fl-pat" placeholder="Ej: BCDK-37" style="text-transform:uppercase"></div>
+        <div class="field"><label>N° de Ruta / Código</label><input id="fl-ruta" placeholder="Ej: RT-042"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Transportista / Empresa</label><input id="fl-empresa" placeholder="Ej: Ldc Ltda."></div>
+        <div class="field"><label>Tipo de Vehículo</label>
+          <select id="fl-tipo"><option>Semi-remolque Refrigerado</option><option>Semi-remolque Congelado</option><option>Camión Rígido Fresco</option><option>Camión Rígido Congelado</option><option>Yard Jockey</option><option>Tracto simple</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Temperatura Registrada (°C)</label><input id="fl-temp" type="number" placeholder="-18.5" step="0.1"></div>
+        <div class="field"><label>Slot Asignado</label>
+          <select id="fl-slot"><option value="">— Sin slot fijo —</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Rango Temp. Mínimo (°C)</label><input id="fl-tmin" type="number" placeholder="-20" step="0.5"></div>
+        <div class="field"><label>Rango Temp. Máximo (°C)</label><input id="fl-tmax" type="number" placeholder="-16" step="0.5"></div>
+      </div>
+      <div class="field"><label>Observaciones</label><textarea id="fl-obs" placeholder="Ej: Equipo de frío marca Carrier. Revisión mensual."></textarea></div>
+      <div class="modal-footer" style="padding:0;border:none;background:none;margin-top:16px">
+        <button class="btn btn-ghost" onclick="closeM('modal-flota')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarFlota()">✅ Guardar en Flota</button>
+      </div>
+      <div style="margin-top:20px">
+        <div class="sec-div"><div class="sec-div-lbl">Flota Registrada</div><div class="sec-div-line"></div></div>
+        <div id="flota-tabla"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SLOT PATIO -->
+<div class="modal-overlay" id="modal-slot">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">🅿️ Gestionar Slot de Estacionamiento</div>
+      <div class="modal-close" onclick="closeM('modal-slot')">✕</div>
+    </div>
+    <div class="modal-body" id="slot-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeM('modal-slot')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarSlot()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL EDITAR CHOFER -->
+<div class="modal-overlay" id="modal-chofer-edit">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">👷 Editar Chofer de Patio</div>
+      <div class="modal-close" onclick="closeM('modal-chofer-edit')">✕</div>
+    </div>
+    <div class="modal-body" id="ch-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeM('modal-chofer-edit')">Cancelar</button>
+      <button class="btn btn-primary" id="btn-guardar-chofer" onclick="guardarChofer()">✅ Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVA ALERTA -->
+<div class="modal-overlay" id="modal-nueva-alerta">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">🚨 Crear Nueva Alerta</div>
+      <div class="modal-close" onclick="closeM('modal-nueva-alerta')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="field" style="margin-bottom:12px">
+        <label>Tipo</label>
+        <select id="na-tipo">
+          <option value="critica">🔴 Crítica</option>
+          <option value="advertencia">🟡 Advertencia</option>
+          <option value="info">🔵 Informativa</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Título</label>
+        <input id="na-titulo" placeholder="Ej: Temperatura fuera de rango Zona C">
+      </div>
+      <div class="field">
+        <label>Descripción</label>
+        <textarea id="na-desc" style="background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r);padding:8px;font-family:var(--font-b);font-size:12px;width:100%;resize:none;height:80px;outline:none" placeholder="Detalle de la alerta..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeM('modal-nueva-alerta')">Cancelar</button>
+      <button class="btn btn-danger" onclick="crearAlerta()">🚨 Crear Alerta</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL USUARIOS -->
+<div class="modal-overlay" id="modal-usuarios">
+  <div class="modal modal-xl">
+    <div class="modal-head">
+      <div class="modal-title">👷 Gestión de Usuarios y Contraseñas</div>
+      <div class="modal-close" onclick="closeM('modal-usuarios')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div id="usuarios-tabla"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeM('modal-usuarios')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIG CD -->
+<div class="modal-overlay" id="modal-cd-config">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <div class="modal-title">📐 Configuración del Centro de Distribución</div>
+      <div class="modal-close" onclick="closeM('modal-cd-config')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field"><label>Nombre del CD</label><input id="cd-nombre" placeholder="CD Santiago Centro"></div>
+        <div class="field"><label>Región</label><input id="cd-region" placeholder="Metropolitana"></div>
+      </div>
+      <div class="field" style="margin-bottom:13px">
+        <label>Dirección</label>
+        <input id="cd-dir" placeholder="Av. Principal 1234, Ciudad">
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Turno Inicio</label><input id="cd-turno-ini" type="time" value="07:00"></div>
+        <div class="field"><label>Turno Fin</label><input id="cd-turno-fin" type="time" value="19:00"></div>
+      </div>
+      <div style="margin:12px 0 8px;font-family:var(--font-h);font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text3)">🌡️ Rangos de Temperatura</div>
+      <div class="field-row">
+        <div class="field"><label>Fresco Mín (°C)</label><input id="cd-temp-fresco-min" type="number" step="0.5" placeholder="0"></div>
+        <div class="field"><label>Fresco Máx (°C)</label><input id="cd-temp-fresco-max" type="number" step="0.5" placeholder="6"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Congelado Mín (°C)</label><input id="cd-temp-cong-min" type="number" step="0.5" placeholder="-20"></div>
+        <div class="field"><label>Congelado Máx (°C)</label><input id="cd-temp-cong-max" type="number" step="0.5" placeholder="-16"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Alerta Dwell Time (min)</label><input id="cd-dwell" type="number" placeholder="180"></div>
+        <div class="field"></div>
+      </div>
+      <div class="field">
+        <label>Notas Operativas</label>
+        <textarea id="cd-notas" style="background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r);padding:8px;font-family:var(--font-b);font-size:12px;width:100%;resize:vertical;min-height:60px;outline:none" placeholder="Observaciones generales del CD..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeM('modal-cd-config')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarConfigCD()">✅ Guardar Configuración</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="toasts"></div>
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════════════════════════════
+   YMS ColdChain v4 — SISTEMA MULTI-DISPOSITIVO
+   Backend: Firebase Realtime Database
+   ══════════════════════════════════════════════════════════════════
+   Para activar sincronización multi-usuario, reemplaza los valores
+   de FIREBASE_CONFIG con los de tu proyecto Firebase:
+   1. console.firebase.google.com → tu proyecto → ⚙️ Project Settings
+   2. General → Your apps → </> → copia firebaseConfig
+   ══════════════════════════════════════════════════════════════════ */
+
+const FIREBASE_CONFIG = {
+  apiKey:            "TU_API_KEY",
+  authDomain:        "TU_PROYECTO.firebaseapp.com",
+  databaseURL:       "https://TU_PROYECTO-default-rtdb.firebaseio.com",
+  projectId:         "TU_PROYECTO",
+  storageBucket:     "TU_PROYECTO.appspot.com",
+  messagingSenderId: "TU_SENDER_ID",
+  appId:             "TU_APP_ID"
+};
+
+const FIREBASE_CONFIGURED = FIREBASE_CONFIG.apiKey !== "TU_API_KEY";
+const APP_KEY = 'yms_coldchain_v4';
+
+let db = null;
+let firebaseReady = false;
+
+async function initFirebase() {
+  if (!FIREBASE_CONFIGURED) {
+    console.log('[YMS] Firebase no configurado → modo localStorage');
+    showConnectionBadge('local');
+    return false;
+  }
+  try {
+    const app = firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.database();
+    firebaseReady = true;
+    showConnectionBadge('firebase');
+    console.log('[YMS] Firebase conectado ✅');
+    startRealtimeListeners();
+    return true;
+  } catch(e) {
+    console.error('[YMS] Error Firebase:', e);
+    showConnectionBadge('error');
+    return false;
+  }
+}
+
+function showConnectionBadge(mode) {
+  const el = document.getElementById('conn-badge');
+  if (!el) return;
+  const cfg = {
+    firebase: { txt:'🟢 Multi-dispositivo', cls:'verde' },
+    local:    { txt:'🟡 Solo este navegador', cls:'amarillo' },
+    error:    { txt:'🔴 Sin conexión', cls:'rojo' }
+  }[mode] || { txt:'⚪ ?', cls:'gris' };
+  el.textContent = cfg.txt;
+  el.className = `badge ${cfg.cls}`;
+}
+
+/* ─── Listeners Firebase en tiempo real ──────────────────────── */
+function startRealtimeListeners() {
+  if (!firebaseReady) return;
+
+  // Escucha cambios en todos los nodos críticos
+  const nodes = ['andenes','slots','flota','tareas','choferes','alertas','gateLog','convos','notifs','cdConfig','onlineUsers','usersDB'];
+  nodes.forEach(node => {
+    db.ref(`yms/${node}`).on('value', snap => {
+      const val = snap.val();
+      if (!val) return;
+      if (node === 'andenes')     ANDENES     = val;
+      if (node === 'slots')       SLOTS       = val;
+      if (node === 'flota')       FLOTA       = val;
+      if (node === 'tareas')      TAREAS      = val;
+      if (node === 'choferes')    CHOFERES    = val;
+      if (node === 'alertas')     ALERTAS     = val;
+      if (node === 'gateLog')     GATE_LOG    = val;
+      if (node === 'convos')      CONVOS      = val;
+      if (node === 'notifs')      NOTIFS      = val;
+      if (node === 'usersDB')     { USERS_DB = val; buildMsgTo(); }
+      if (node === 'cdConfig')    { Object.assign(cdConfig, val); const h = document.getElementById('h-cd-name'); if(h) h.textContent = cdConfig.nombre; }
+      if (node === 'onlineUsers') { ONLINE_USERS = val; updOnlineCount(); }
+
+      if (currentUser && currentView) refreshCurrentView();
+      updMsgBell();
+      updNavBadge();
+    });
+  });
+
+  // Listener específico para mensajes del usuario actual
+  if (currentUser) {
+    db.ref(`yms/convos`).on('value', snap => {
+      const val = snap.val();
+      if (val) { CONVOS = val; if (currentMsgTab==='chat' && currentChatTarget) { const key=[currentUser,currentChatTarget].sort().join('-'); renderConvo(key,currentChatTarget); } }
+    });
+  }
+}
+
+/* ─── Guardar en Firebase o localStorage ─────────────────────── */
+async function saveNode(node, data) {
+  if (firebaseReady && db) {
+    try {
+      await db.ref(`yms/${node}`).set(data);
+    } catch(e) {
+      console.warn('[YMS] Firebase write error, fallback localStorage:', e);
+      saveLocalFallback();
+    }
+  } else {
+    saveLocalFallback();
+  }
+}
+
+function saveLocalFallback() {
+  try {
+    const state = { cdConfig, andenes:ANDENES, slots:SLOTS, flota:FLOTA, tareas:TAREAS,
+      choferes:CHOFERES, alertas:ALERTAS, gateLog:GATE_LOG, convos:CONVOS, notifs:NOTIFS,
+      usersDB:USERS_DB, onlineUsers:ONLINE_USERS };
+    localStorage.setItem(APP_KEY, JSON.stringify(state));
+  } catch(e) {}
+}
+
+// saveState → guarda el nodo específico o todo si no se especifica
+async function saveState(node = null) {
+  if (node) {
+    const map = { andenes:ANDENES, slots:SLOTS, flota:FLOTA, tareas:TAREAS,
+      choferes:CHOFERES, alertas:ALERTAS, gateLog:GATE_LOG, convos:CONVOS,
+      notifs:NOTIFS, cdConfig:cdConfig, onlineUsers:ONLINE_USERS, usersDB:USERS_DB };
+    if (map[node] !== undefined) await saveNode(node, map[node]);
+  } else {
+    // Guarda todo
+    const all = { andenes:ANDENES, slots:SLOTS, flota:FLOTA, tareas:TAREAS,
+      choferes:CHOFERES, alertas:ALERTAS, gateLog:GATE_LOG, convos:CONVOS,
+      notifs:NOTIFS, cdConfig:cdConfig };
+    if (firebaseReady && db) {
+      try { await db.ref('yms').update(all); } catch(e) { saveLocalFallback(); }
+    } else { saveLocalFallback(); }
+  }
+}
+
+/* ─── Cargar estado inicial ───────────────────────────────────── */
+function loadLocalState() {
+  try {
+    const raw = localStorage.getItem(APP_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return null;
+}
+
+async function loadFromFirebase() {
+  if (!firebaseReady) return false;
+  try {
+    const snap = await db.ref('yms').once('value');
+    const val = snap.val();
+    if (!val) {
+      // Primera vez: subir seed a Firebase
+      console.log('[YMS] Primera vez: subiendo datos iniciales a Firebase...');
+      await db.ref('yms').set({
+        cdConfig, andenes:ANDENES, slots:SLOTS, flota:FLOTA, tareas:TAREAS,
+        choferes:CHOFERES, alertas:ALERTAS, gateLog:GATE_LOG, convos:CONVOS,
+        notifs:NOTIFS, onlineUsers:{}, usersDB:USERS_DB
+      });
+      toast('✅ Base de datos Firebase inicializada', 'verde');
+    } else {
+      if (val.andenes)  ANDENES    = val.andenes;
+      if (val.slots)    SLOTS      = val.slots;
+      if (val.flota)    FLOTA      = val.flota;
+      if (val.tareas)   TAREAS     = val.tareas;
+      if (val.choferes) CHOFERES   = val.choferes;
+      if (val.alertas)  ALERTAS    = val.alertas;
+      if (val.usersDB)  USERS_DB   = val.usersDB;
+      if (val.gateLog)  GATE_LOG   = val.gateLog;
+      if (val.convos)   CONVOS     = val.convos;
+      if (val.notifs)   NOTIFS     = val.notifs;
+      if (val.cdConfig) Object.assign(cdConfig, val.cdConfig);
+    }
+    return true;
+  } catch(e) {
+    console.error('[YMS] Error cargando Firebase:', e);
+    return false;
+  }
+}
+
+/* ─── Datos iniciales (seed) ─────────────────────────────────── */
+const SEED_ANDENES = {
+  A:[{id:'A01',estado:'descarga',carrier:'Ldc Ltda.',patente:'BCDK-37',ot:'OT-2026-0821',tiempo:94,temp:'+3°C'},
+     {id:'A02',estado:'libre',carrier:'',patente:'',ot:'',tiempo:0,temp:''},
+     {id:'A03',estado:'carga',carrier:'TP Express',patente:'NKRS-72',ot:'OT-2026-0834',tiempo:42,temp:'+2°C'},
+     {id:'A04',estado:'descarga',carrier:'Frío Norte',patente:'GHJK-12',ot:'OT-2026-0801',tiempo:128,temp:'+4°C'},
+     {id:'A05',estado:'libre',carrier:'',patente:'',ot:'',tiempo:0,temp:''},
+     {id:'A06',estado:'ocupado',carrier:'Transandes',patente:'PLMN-55',ot:'OT-2026-0800',tiempo:205,temp:'-2°C'},
+     {id:'A07',estado:'libre',carrier:'',patente:'',ot:'',tiempo:0,temp:''},
+     {id:'A08',estado:'descarga',carrier:'Ldc Ltda.',patente:'RSTU-89',ot:'OT-2026-0840',tiempo:17,temp:'+1°C'}],
+  B:[{id:'B01',estado:'descarga',carrier:'ColdLog SA',patente:'ABCD-01',ot:'OT-2026-0822',tiempo:56,temp:'-18°C'},
+     {id:'B02',estado:'libre',carrier:'',patente:'',ot:'',tiempo:0,temp:''},
+     {id:'B03',estado:'carga',carrier:'FrioExpress',patente:'EFGH-23',ot:'OT-2026-0835',tiempo:31,temp:'-17°C'},
+     {id:'B04',estado:'mantencion',carrier:'',patente:'',ot:'MANT-007',tiempo:180,temp:''},
+     {id:'B05',estado:'libre',carrier:'',patente:'',ot:'',tiempo:0,temp:''},
+     {id:'B06',estado:'descarga',carrier:'ColdLog SA',patente:'IJKL-45',ot:'OT-2026-0812',tiempo:89,temp:'-14°C'}],
+  C:[{id:'C01',estado:'carga',carrier:'TP Express',patente:'MNOP-67',ot:'OT-2026-0850',tiempo:22,temp:'-18°C'},
+     {id:'C02',estado:'carga',carrier:'Transandes',patente:'QRST-89',ot:'OT-2026-0851',tiempo:35,temp:'-19°C'},
+     {id:'C03',estado:'libre',carrier:'',patente:'',ot:'',tiempo:0,temp:''},
+     {id:'C04',estado:'carga',carrier:'Ldc Ltda.',patente:'UVWX-01',ot:'OT-2026-0852',tiempo:67,temp:'-18°C'},
+     {id:'C05',estado:'libre',carrier:'',patente:'',ot:'',tiempo:0,temp:''},
+     {id:'C06',estado:'bloqueado',carrier:'',patente:'',ot:'BLOQUEO',tiempo:0,temp:''},
+     {id:'C07',estado:'carga',carrier:'FrioExpress',patente:'YZAB-23',ot:'OT-2026-0853',tiempo:45,temp:'-20°C'},
+     {id:'C08',estado:'libre',carrier:'',patente:'',ot:'',tiempo:0,temp:''},
+     {id:'C09',estado:'carga',carrier:'TP Express',patente:'CDEF-45',ot:'OT-2026-0854',tiempo:12,temp:'-17°C'},
+     {id:'C10',estado:'carga',carrier:'Transandes',patente:'GHIJ-67',ot:'OT-2026-0855',tiempo:88,temp:'-18°C'}],
+  D:[{id:'D01',estado:'carga',carrier:'Reparto SCL',patente:'KLMN-89',ot:'OT-2026-0870',tiempo:28,temp:'+5°C'},
+     {id:'D02',estado:'carga',carrier:'Reparto SCL',patente:'OPQR-01',ot:'OT-2026-0871',tiempo:54,temp:'+3°C'},
+     {id:'D03',estado:'libre',carrier:'',patente:'',ot:'',tiempo:0,temp:''},
+     {id:'D04',estado:'carga',carrier:'UrbanLog',patente:'STUV-23',ot:'OT-2026-0872',tiempo:19,temp:'+6°C'}]
+};
+
+/* ─── Estado inicial (localStorage o seed) ───────────────────── */
+const _saved = loadLocalState();
+let cdConfig     = _saved?.cdConfig    || {nombre:'CD Santiago Centro',direccion:'Av. Lo Espejo 1234, Pudahuel',region:'Metropolitana',turno_inicio:'07:00',turno_fin:'19:00',temp_fresco_min:0,temp_fresco_max:6,temp_cong_min:-20,temp_cong_max:-16,alerta_dwell:180,notas:''};
+let USERS_DB     = _saved?.usersDB     || {
+  'gherrera': {
+    pass:   '04060406',
+    rol:    'gerente',
+    nombre: 'G. Herrera',
+    ini:    'GH',
+    turno:  'Administrador',
+    color:  '#1a6cff'
+  }
+};
+let ANDENES      = _saved?.andenes     || JSON.parse(JSON.stringify(SEED_ANDENES));
+let SLOTS        = _saved?.slots       || [{id:'PA-01',zona:'PA',estado:'ocupado',patente:'BCDK-37',ruta:'RT-012',temp:'+3°C'},{id:'PA-02',zona:'PA',estado:'ocupado',patente:'RSTU-89',ruta:'RT-019',temp:'-18°C'},{id:'PA-03',zona:'PA',estado:'libre',patente:'',ruta:'',temp:''},{id:'PA-04',zona:'PA',estado:'ocupado',patente:'GHJK-12',ruta:'RT-034',temp:'+4°C'},{id:'PA-05',zona:'PA',estado:'reservado',patente:'',ruta:'RT-045',temp:''},{id:'PA-06',zona:'PA',estado:'libre',patente:'',ruta:'',temp:''},{id:'PB-01',zona:'PB',estado:'ocupado',patente:'EFGH-23',ruta:'RT-007',temp:'-17°C'},{id:'PB-02',zona:'PB',estado:'ocupado',patente:'ABCD-01',ruta:'RT-003',temp:'-18°C'},{id:'PB-03',zona:'PB',estado:'ocupado',patente:'YZAB-23',ruta:'RT-022',temp:'-20°C'},{id:'PB-04',zona:'PB',estado:'libre',patente:'',ruta:'',temp:''},{id:'PB-05',zona:'PB',estado:'libre',patente:'',ruta:'',temp:''},{id:'PB-06',zona:'PB',estado:'ocupado',patente:'IJKL-45',ruta:'RT-011',temp:'-14°C'},{id:'PC-01',zona:'PC',estado:'fijo',patente:'PLMN-55',ruta:'RT-001',temp:'-18°C'},{id:'PC-02',zona:'PC',estado:'fijo',patente:'MNOP-67',ruta:'RT-002',temp:'-18°C'},{id:'PC-03',zona:'PC',estado:'ocupado',patente:'UVWX-01',ruta:'RT-028',temp:'-19°C'},{id:'PC-04',zona:'PC',estado:'libre',patente:'',ruta:'',temp:''},{id:'PC-05',zona:'PC',estado:'libre',patente:'',ruta:'',temp:''},{id:'PC-06',zona:'PC',estado:'ocupado',patente:'QRST-89',ruta:'RT-014',temp:'-18°C'}];
+let FLOTA        = _saved?.flota       || [{patente:'PLMN-55',ruta:'RT-001',empresa:'Transandes',tipo:'Semi-remolque Congelado',temp:-18.2,tmin:-20,tmax:-16,slot:'PC-01',obs:'Equipo Carrier. Revisión mensual.'},{patente:'MNOP-67',ruta:'RT-002',empresa:'TP Express',tipo:'Semi-remolque Congelado',temp:-18.5,tmin:-20,tmax:-16,slot:'PC-02',obs:''},{patente:'BCDK-37',ruta:'RT-012',empresa:'Ldc Ltda.',tipo:'Semi-remolque Refrigerado',temp:2.8,tmin:0,tmax:6,slot:'PA-01',obs:''},{patente:'ABCD-01',ruta:'RT-003',empresa:'ColdLog SA',tipo:'Semi-remolque Congelado',temp:-18.1,tmin:-20,tmax:-16,slot:'PB-02',obs:'Contrato anual ColdLog'}];
+let TAREAS       = _saved?.tareas      || [{id:'T-0091',tipo:'Mover Trailer: Slot → Andén',chofer:'Rodrigo Valdés',chId:'C001',origen:'Slot PA-14',destino:'Andén B03',trailer:'EFGH-23',prio:1,estado:'en_curso',inicio:'09:12',eta:'09:25',inst:'Producto congelado. Verificar temp antes de mover.'},{id:'T-0092',tipo:'Mover Trailer: Andén → Slot',chofer:'Pedro Soto',chId:'C003',origen:'Andén A06',destino:'Slot PA-08',trailer:'PLMN-55',prio:2,estado:'en_curso',inicio:'09:20',eta:'09:30',inst:'Trailer fresco. Cliente espera urgente.'},{id:'T-0093',tipo:'Revisión de Temperatura',chofer:'Luis Herrera',chId:'C002',origen:'Zona B',destino:'—',trailer:'—',prio:1,estado:'pendiente',inicio:'—',eta:'09:35',inst:'Zona B04-B06 fuera de rango.'},{id:'T-0094',tipo:'Enganche de Trailer',chofer:'Rodrigo Valdés',chId:'C001',origen:'Slot PB-03',destino:'Andén C07',trailer:'YZAB-23',prio:3,estado:'pendiente',inicio:'—',eta:'10:00',inst:''},{id:'T-0095',tipo:'Mover Trailer: Slot → Andén',chofer:'Marcos Fuentes',chId:'C004',origen:'Slot PC-01',destino:'Andén D01',trailer:'KLMN-89',prio:2,estado:'completada',inicio:'08:40',eta:'08:55',inst:''},{id:'T-0096',tipo:'Inspección de Sello',chofer:'José Navarro',chId:'C005',origen:'Gate 1',destino:'—',trailer:'BCDK-37',prio:2,estado:'completada',inicio:'08:15',eta:'08:20',inst:'Verificar sello SL-90341'},{id:'T-0097',tipo:'Traslado de Pallets',chofer:'José Navarro',chId:'C005',origen:'Andén A01',destino:'Cámara Frío 3',trailer:'—',prio:3,estado:'en_curso',inicio:'09:30',eta:'09:50',inst:'22 pallets de lácteos'}];
+let CHOFERES     = _saved?.choferes    || [{id:'C001',nombre:'Rodrigo Valdés',ini:'RV',eq:'YJ-01',color:'#1a6cff',estado:'en_tarea',tareas:4,km:12},{id:'C002',nombre:'Luis Herrera',ini:'LH',eq:'YJ-02',color:'#0891b2',estado:'activo',tareas:2,km:8},{id:'C003',nombre:'Pedro Soto',ini:'PS',eq:'TT-01',color:'#16a34a',estado:'en_tarea',tareas:3,km:15},{id:'C004',nombre:'Marcos Fuentes',ini:'MF',eq:'YJ-01',color:'#d97706',estado:'pausa',tareas:1,km:5},{id:'C005',nombre:'José Navarro',ini:'JN',eq:'EL-01',color:'#7c3aed',estado:'activo',tareas:5,km:3},{id:'C006',nombre:'Carlos Pérez',ini:'CP',eq:'TT-02',color:'#64748b',estado:'inactivo',tareas:0,km:0}];
+let ALERTAS      = _saved?.alertas     || [{tipo:'critica',ico:'🌡️',c:'r',titulo:'Temperatura fuera de rango',desc:'Zona B · Andenes B04-B06 marcando -14.1°C. Rango requerido: -18°C ±2°C.',hora:'09:18',activa:true},{tipo:'critica',ico:'⏱️',c:'r',titulo:'Dwell Time excedido',desc:'Trailer PLMN-55 (Transandes) lleva 3h 25min en Andén A06 sin iniciar descarga.',hora:'09:05',activa:true},{tipo:'advertencia',ico:'🔑',c:'y',titulo:'Sello sin verificar',desc:'Trailer IJKL-45 ingresó sin verificación de sello en portería.',hora:'08:55',activa:true},{tipo:'advertencia',ico:'📅',c:'y',titulo:'Cita sin confirmar',desc:'OT-2026-0860 tiene hora agendada 10:00 hrs pero transportista no ha confirmado ETA.',hora:'08:30',activa:true},{tipo:'info',ico:'✅',c:'g',titulo:'Andén C06 liberado',desc:'Andén C06 liberado tras descarga OT-2026-0799.',hora:'08:10',activa:false},{tipo:'info',ico:'🚛',c:'b',titulo:'Nuevo trailer en patio',desc:'Trailer RSTU-89 (Ldc Ltda.) ingresó. Slot PA-02 / Andén A08.',hora:'09:45',activa:false}];
+let GATE_LOG     = _saved?.gateLog     || [{hora:'09:47',tipo:'Ingreso',pat:'RSTU-89',cond:'Mario Leiva',carrier:'Ldc Ltda.',op:'Recepción',anden:'A08',sello:'SL-90397',temp:'-18°C',ok:true},{hora:'09:26',tipo:'Ingreso',pat:'EFGH-23',cond:'Carlos Muñoz',carrier:'FrioExpress',op:'Recepción',anden:'B03',sello:'SL-90342',temp:'-18°C',ok:true},{hora:'09:05',tipo:'Ingreso',pat:'NKRS-72',cond:'Ana Torres',carrier:'TP Express',op:'Despacho',anden:'A03',sello:'SL-90344',temp:'+3°C',ok:true},{hora:'08:55',tipo:'Ingreso',pat:'IJKL-45',cond:'Luis Rojas',carrier:'ColdLog SA',op:'Recepción',anden:'B06',sello:'—',temp:'-16°C',ok:false},{hora:'08:45',tipo:'Ingreso',pat:'BCDK-37',cond:'Roberto Pino',carrier:'Ldc Ltda.',op:'Recepción',anden:'A01',sello:'SL-90341',temp:'+2°C',ok:true},{hora:'08:15',tipo:'Salida',pat:'WXYZ-99',cond:'Felipe Salas',carrier:'Transandes',op:'Despacho',anden:'C05',sello:'SL-90320',temp:'+4°C',ok:true}];
+let CONVOS       = _saved?.convos      || {};
+let NOTIFS       = _saved?.notifs      || [{id:'N001',from:'supervisor',titulo:'Nueva tarea asignada',body:'Tarea T-0093: Revisión de Temperatura · Zona B urgente',hora:'09:18',leido:false,tag:'T-0093'},{id:'N002',from:'gerente',titulo:'Alerta: temperatura',body:'Zona B04-B06 fuera de rango.',hora:'09:18',leido:false,tag:null},{id:'N003',from:'sistema',titulo:'Dwell Time: PLMN-55',body:'Trailer en Andén A06 excede 3 horas sin operación.',hora:'09:05',leido:true,tag:null}];
+let ONLINE_USERS = {};
+
+/* ─── Roles ──────────────────────────────────────────────────── */
+const ROLES = [
+  {id:'gerente',name:'Gerente / Jefe de CD',icon:'🏢',color:'#1a6cff',access:['dashboard','andenes','patio','tareas','choferes','gate','alertas','setup'],canCreate:true,canEdit:true,canDelete:true,bannerBg:'var(--blue-bg)',bannerBorder:'var(--blue-b)',bannerTxt:'Acceso completo a todos los módulos'},
+  {id:'supervisor',name:'Supervisor de Patio',icon:'👔',color:'#0891b2',access:['dashboard','andenes','patio','tareas','choferes','alertas'],canCreate:true,canEdit:true,canDelete:false,bannerBg:'#ecfeff',bannerBorder:'#a5f3fc',bannerTxt:'Sin acceso a Control de Acceso y Setup'},
+  {id:'portero',name:'Operador de Portería',icon:'🚦',color:'#16a34a',access:['dashboard','gate','alertas'],canCreate:false,canEdit:false,canDelete:false,bannerBg:'var(--green-bg)',bannerBorder:'var(--green-b)',bannerTxt:'Acceso restringido: Dashboard, Gate y Alertas'},
+  {id:'chofer',name:'Chofer de Patio',icon:'🚛',color:'#d97706',access:['mis-tareas','patio'],canCreate:false,canEdit:true,canDelete:false,bannerBg:'var(--yellow-bg)',bannerBorder:'var(--yellow-b)',bannerTxt:'Solo puede ver y actualizar sus propias tareas'},
+  {id:'operador',name:'Operador de Bodega',icon:'📦',color:'#7c3aed',access:['dashboard','andenes','alertas'],canCreate:false,canEdit:false,canDelete:false,bannerBg:'var(--purple-bg)',bannerBorder:'var(--purple-b)',bannerTxt:'Acceso de solo lectura a Andenes y Alertas'},
+];
+const VIEWS = {dashboard:{label:'Dashboard',icon:'📊'},andenes:{label:'Andenes',icon:'🚪'},patio:{label:'Mapa de Patio',icon:'🗺️'},tareas:{label:'Tareas',icon:'📋'},'mis-tareas':{label:'Mis Tareas',icon:'📋'},choferes:{label:'Choferes',icon:'👷'},gate:{label:'Control Acceso',icon:'🚦'},alertas:{label:'Alertas',icon:'🔔'},setup:{label:'Setup',icon:'⚙️'}};
+
+let currentUser=null,currentRole=null,currentView=null,currentMsgTab='chat',currentChatTarget=null,selectedAndenId=null,selectedSlotId=null;
+
+/* ─── Helpers ─────────────────────────────────────────────────── */
+function toast(msg,color='azul'){const c=document.getElementById('toasts');const el=document.createElement('div');el.className=`toast ${color}`;el.textContent=msg;c.appendChild(el);setTimeout(()=>el.remove(),3500);}
+function openM(id){document.getElementById(id).classList.add('open');}
+function closeM(id){document.getElementById(id).classList.remove('open');}
+function badge(e){const m={libre:'<span class="badge verde">Libre</span>',ocupado:'<span class="badge rojo">Ocupado</span>',carga:'<span class="badge azul">Cargando</span>',descarga:'<span class="badge amarillo">Descargando</span>',mantencion:'<span class="badge violeta">Mantención</span>',bloqueado:'<span class="badge gris">Bloqueado</span>',en_curso:'<span class="badge azul">En curso</span>',pendiente:'<span class="badge amarillo">Pendiente</span>',completada:'<span class="badge verde">Completada</span>',activo:'<span class="badge verde">Disponible</span>',en_tarea:'<span class="badge azul">En tarea</span>',pausa:'<span class="badge amarillo">Pausa</span>',inactivo:'<span class="badge gris">Inactivo</span>',fijo:'<span class="badge teal">Flota Fija</span>',reservado:'<span class="badge amarillo">Reservado</span>'};return m[e]||e;}
+function pb(p){if(p===1)return'<span class="badge rojo">🔴 Alta</span>';if(p===2)return'<span class="badge naranja">🟠 Media</span>';if(p===3)return'<span class="badge amarillo">🟡 Normal</span>';return'<span class="badge gris">⚪ Baja</span>';}
+function fm(m){if(!m)return'—';const h=Math.floor(m/60),mm=m%60;return h?`${h}h ${mm}m`:`${mm}m`;}
+function nowHHMM(){const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
+function updateClock(){const n=new Date();const s=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');const el=document.getElementById('clock');if(el)el.textContent=s;}
+setInterval(updateClock,1000);updateClock();
+
+function roleBanner(){if(!currentRole)return'';return`<div class="role-banner" style="background:${currentRole.bannerBg};border-color:${currentRole.bannerBorder}"><span>${currentRole.icon}</span><span><strong>${currentRole.name}</strong> · ${currentRole.bannerTxt}</span></div>`;}
+function refreshCurrentView(){const fns={dashboard:rDashboard,andenes:rAndenes,patio:rPatio,tareas:rTareas,'mis-tareas':rMisTareas,choferes:rChoferes,gate:rGate,alertas:rAlertas,setup:rSetup};if(currentView&&fns[currentView])fns[currentView]();buildNav();updNavBadge();}
+
+function updOnlineCount(){
+  const now=Date.now();
+  let cnt=0;
+  if(ONLINE_USERS&&typeof ONLINE_USERS==='object'){
+    Object.entries(ONLINE_USERS).forEach(([u,t])=>{if(now-t<45000&&u!==currentUser)cnt++;});
+  }
+  const el=document.getElementById('msg-online-count');
+  if(el)el.textContent=`● ${cnt+(currentUser?1:0)} en línea`;
+}
+
+async function pingPresence(){
+  if(!currentUser)return;
+  ONLINE_USERS[currentUser]=Date.now();
+  if(firebaseReady&&db){try{await db.ref(`yms/onlineUsers/${currentUser}`).set(Date.now());}catch(e){}}
+  updOnlineCount();
+}
+setInterval(pingPresence,20000);
+
+/* ══════════════ AUTO-REFRESH EN PANTALLA LOGIN ══════════════════ */
+// Mientras el usuario está en el login, sincroniza usersDB cada 10s
+// para que los nuevos usuarios creados puedan ingresar sin recargar
+let loginRefreshInterval = null;
+
+function startLoginRefresh() {
+  stopLoginRefresh();
+  loginRefreshInterval = setInterval(async () => {
+    if (currentUser) { stopLoginRefresh(); return; } // Ya logueado, detener
+    if (firebaseReady && db) {
+      try {
+        const snap = await db.ref('yms/usersDB').once('value');
+        const val = snap.val();
+        if (val) USERS_DB = val;
+      } catch(e) {}
+    }
+  }, 10000);
+}
+
+function stopLoginRefresh() {
+  if (loginRefreshInterval) { clearInterval(loginRefreshInterval); loginRefreshInterval = null; }
+}
+
+/* ══════════════════════════════════════════════ LOGIN / LOGOUT ══ */
+async function doLogin(){
+  const u=document.getElementById('ln-user').value.trim().toLowerCase();
+  const p=document.getElementById('ln-pass').value;
+  const err=document.getElementById('login-err');
+
+  // Intentar refrescar usersDB desde Firebase antes de validar
+  if (firebaseReady && db) {
+    try {
+      const snap = await db.ref('yms/usersDB').once('value');
+      const val = snap.val();
+      if (val) USERS_DB = val;
+    } catch(e) {}
+  }
+
+  const ud=USERS_DB[u];
+  if(!ud||ud.pass!==p){err.style.display='block';return;}
+  err.style.display='none';
+
+  stopLoginRefresh();
+
+  // Cargar estado completo desde Firebase
+  if(FIREBASE_CONFIGURED && firebaseReady){
+    await loadFromFirebase();
+  }
+
+  currentUser=u;
+  currentRole=ROLES.find(r=>r.id===ud.rol);
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('u-name').textContent=ud.nombre;
+  document.getElementById('u-role-lbl').textContent=currentRole.name;
+  document.getElementById('h-cd-name').textContent=cdConfig.nombre;
+  const av=document.getElementById('u-av');
+  av.textContent=ud.ini;av.style.background=ud.color;
+  buildMsgTo();updMsgBell();buildNav();
+  pingPresence();
+  if(firebaseReady)startRealtimeListeners();
+  switchView(currentRole.access[0]);
+}
+
+function doLogout(){
+  if(firebaseReady&&db&&currentUser){try{db.ref(`yms/onlineUsers/${currentUser}`).remove();}catch(e){}}
+  currentUser=null;currentRole=null;currentView=null;
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('ln-pass').value='';
+  document.getElementById('msg-panel').classList.remove('open');
+  startLoginRefresh(); // Reanudar polling al volver al login
+}
+
+/* ══════════════════════════════════════════════════════════ NAV ══ */
+function buildNav(){
+  const alertCount=ALERTAS.filter(a=>a.activa).length;
+  document.getElementById('main-nav').innerHTML=Object.entries(VIEWS).map(([id,v])=>{
+    const has=currentRole.access.includes(id);
+    const bval=(id==='alertas'&&has)?alertCount:0;
+    return`<div class="tab ${has?'':'locked'} ${currentView===id?'active':''}" onclick="${has?`switchView('${id}')`:'void(0)'}" data-view="${id}">${v.icon} ${v.label}${bval?`<span class="tab-badge">${bval}</span>`:''}</div>`;
+  }).join('');
+}
+function switchView(id){currentView=id;buildNav();const fns={dashboard:rDashboard,andenes:rAndenes,patio:rPatio,tareas:rTareas,'mis-tareas':rMisTareas,choferes:rChoferes,gate:rGate,alertas:rAlertas,setup:rSetup};if(fns[id])fns[id]();}
+
+/* ══════════════════════════════════════════════════ DASHBOARD ══ */
+function rDashboard(){
+  const total=Object.values(ANDENES).flat().length;
+  const libres=Object.values(ANDENES).flat().filter(a=>a.estado==='libre').length;
+  const slotLibres=SLOTS.filter(s=>s.estado==='libre').length;
+  const tareasPend=TAREAS.filter(t=>t.estado==='pendiente').length;
+  const tareasEnCurso=TAREAS.filter(t=>t.estado==='en_curso').length;
+  const alertasAct=ALERTAS.filter(a=>a.activa).length;
+  document.getElementById('main-content').innerHTML=`
+    ${roleBanner()}
+    <div class="kpi-strip">
+      <div class="kpi blue"><div class="kpi-label">Andenes Totales</div><div class="kpi-value">${total}</div><div class="kpi-sub">${total-libres} en operación</div></div>
+      <div class="kpi green"><div class="kpi-label">Andenes Libres</div><div class="kpi-value">${libres}</div><div class="kpi-sub">Disponibles ahora</div></div>
+      <div class="kpi teal"><div class="kpi-label">Slots Patio</div><div class="kpi-value">${SLOTS.length-slotLibres}/${SLOTS.length}</div><div class="kpi-sub">${slotLibres} libres</div></div>
+      <div class="kpi yellow"><div class="kpi-label">Tareas Pendientes</div><div class="kpi-value">${tareasPend}</div><div class="kpi-sub">${tareasEnCurso} en curso</div></div>
+      <div class="kpi orange"><div class="kpi-label">Choferes Activos</div><div class="kpi-value">${CHOFERES.filter(c=>c.estado!=='inactivo').length}</div><div class="kpi-sub">de ${CHOFERES.length} totales</div></div>
+      <div class="kpi red"><div class="kpi-label">Alertas Activas</div><div class="kpi-value">${alertasAct}</div><div class="kpi-sub">Requieren atención</div></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">⚡ Últimas Alertas</div><button class="btn btn-ghost btn-sm" onclick="switchView('alertas')">Ver todas →</button></div>
+        <div class="panel-body">${ALERTAS.filter(a=>a.activa).slice(0,3).map(a=>`<div class="alert-item"><div class="alert-ico ${a.c}">${a.ico}</div><div><div class="alert-txt"><strong>${a.titulo}</strong></div><div class="alert-txt">${a.desc.substring(0,80)}...</div><div class="alert-time">${a.hora}</div></div></div>`).join('')}</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">📋 Tareas Activas</div><button class="btn btn-ghost btn-sm" onclick="switchView('tareas')">Ver todas →</button></div>
+        <div class="panel-body">${TAREAS.filter(t=>t.estado!=='completada').slice(0,4).map(t=>`<div class="tarea-card p${t.prio} ${t.estado}" style="margin-bottom:6px"><div class="tarea-head"><span class="tarea-id">${t.id}</span>${badge(t.estado)}</div><div class="tarea-chofer">${t.chofer}</div><div class="tarea-tipo">${t.tipo}</div></div>`).join('')}</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">🌡️ Estado Temperatura por Zona</div></div>
+      <div class="panel-body"><div class="grid3">
+        ${[['A','Zona Fresco (0°C a +6°C)','#2563eb'],['B','Zona Congelado (-18°C ±2°C)','#7c3aed'],['C+D','Despacho y Multi-temp','#0891b2']].map(([z,desc,col])=>`
+        <div style="padding:13px;border:1px solid var(--border);border-radius:var(--r2);border-top:3px solid ${col}">
+          <div style="font-family:var(--font-h);font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Zona ${z}</div>
+          <div style="font-size:11px;color:var(--text2);margin-bottom:8px">${desc}</div>
+          <div style="display:flex;gap:12px">
+            <div><div class="c-stat-v" style="color:${col}">${z==='A'?ANDENES.A.length:z==='B'?ANDENES.B.length:[...ANDENES.C,...ANDENES.D].length}</div><div class="c-stat-l">Andenes</div></div>
+            <div><div class="c-stat-v">${z==='A'?ANDENES.A.filter(a=>a.estado!=='libre').length:z==='B'?ANDENES.B.filter(a=>a.estado!=='libre').length:[...ANDENES.C,...ANDENES.D].filter(a=>a.estado!=='libre').length}</div><div class="c-stat-l">En operación</div></div>
+          </div>
+        </div>`).join('')}
+      </div></div>
+    </div>`;
+}
+
+/* ══════════════════════════════════════════════════ ANDENES ══ */
+function rAndenes(){
+  const all=Object.values(ANDENES).flat();
+  document.getElementById('main-content').innerHTML=`
+    ${roleBanner()}
+    <div class="kpi-strip">
+      <div class="kpi green"><div class="kpi-label">Libres</div><div class="kpi-value">${all.filter(a=>a.estado==='libre').length}</div></div>
+      <div class="kpi yellow"><div class="kpi-label">Descarga</div><div class="kpi-value">${all.filter(a=>a.estado==='descarga').length}</div></div>
+      <div class="kpi blue"><div class="kpi-label">Carga</div><div class="kpi-value">${all.filter(a=>a.estado==='carga').length}</div></div>
+      <div class="kpi orange"><div class="kpi-label">Ocupado</div><div class="kpi-value">${all.filter(a=>a.estado==='ocupado').length}</div></div>
+      <div class="kpi purple"><div class="kpi-label">Mantención</div><div class="kpi-value">${all.filter(a=>a.estado==='mantencion').length}</div></div>
+    </div>
+    ${['A','B','C','D'].map(zona=>`
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Zona ${zona} · ${zona==='A'?'Fresco (0°C/+6°C)':zona==='B'?'Congelado (-18°C)':zona==='C'?'Despacho Congelado':'Despacho Fresco'}</div>
+        ${currentRole.canEdit?`<button class="btn btn-primary btn-sm" onclick="openM('modal-tarea')">+ Tarea</button>`:''}
+      </div>
+      <div class="panel-body">
+        <div class="dock-grid">
+          ${ANDENES[zona].map(a=>`
+          <div class="dock-cell ${a.estado}" onclick="abrirAnden('${a.id}')">
+            <div class="dock-num">${a.id}</div>
+            <div class="dock-estado">${a.estado.toUpperCase()}</div>
+            ${a.patente?`<div class="dock-info">${a.patente}<br>${a.carrier?a.carrier.substring(0,12):''}</div>`:''}
+            ${a.tiempo?`<div class="dock-timer">${fm(a.tiempo)}</div>`:''}
+            ${a.temp?`<div style="font-family:var(--font-m);font-size:9px;margin-top:2px;color:${a.temp.startsWith('-')?'#7c3aed':'#2563eb'}">${a.temp}</div>`:''}
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>`).join('')}`;
+}
+
+function abrirAnden(id){
+  if(!currentRole.canEdit){toast('Sin permisos de edición','rojo');return;}
+  const zona=id.charAt(0);
+  const a=ANDENES[zona].find(x=>x.id===id);if(!a)return;
+  selectedAndenId=id;
+  document.getElementById('ma-id').value=id;
+  document.getElementById('ma-estado').value=a.estado;
+  document.getElementById('ma-pat').value=a.patente||'';
+  document.getElementById('ma-ot').value=a.ot||'';
+  document.getElementById('ma-carrier').value=a.carrier||'';
+  document.getElementById('ma-temp').value=a.temp?a.temp.replace('°C',''):'';
+  document.getElementById('ma-obs').value='';
+  openM('modal-anden');
+}
+
+async function guardarAnden(){
+  if(!selectedAndenId)return;
+  const zona=selectedAndenId.charAt(0);
+  const a=ANDENES[zona].find(x=>x.id===selectedAndenId);if(!a)return;
+  a.estado=document.getElementById('ma-estado').value;
+  a.patente=document.getElementById('ma-pat').value;
+  a.ot=document.getElementById('ma-ot').value;
+  a.carrier=document.getElementById('ma-carrier').value;
+  const tv=document.getElementById('ma-temp').value;
+  a.temp=tv?`${tv}°C`:'';
+  closeM('modal-anden');
+  await saveState('andenes');
+  toast(`✅ Andén ${selectedAndenId} actualizado`,'verde');
+  rAndenes();
+}
+
+/* ══════════════════════════════════════════════ MAPA DE PATIO ══ */
+function rPatio(){
+  document.getElementById('main-content').innerHTML=`
+    ${roleBanner()}
+    <div class="kpi-strip">
+      <div class="kpi blue"><div class="kpi-label">Total Slots</div><div class="kpi-value">${SLOTS.length}</div></div>
+      <div class="kpi green"><div class="kpi-label">Libres</div><div class="kpi-value">${SLOTS.filter(s=>s.estado==='libre').length}</div></div>
+      <div class="kpi red"><div class="kpi-label">Ocupados</div><div class="kpi-value">${SLOTS.filter(s=>s.estado==='ocupado').length}</div></div>
+      <div class="kpi teal"><div class="kpi-label">Flota Fija</div><div class="kpi-value">${SLOTS.filter(s=>s.estado==='fijo').length}</div></div>
+      <div class="kpi yellow"><div class="kpi-label">Reservados</div><div class="kpi-value">${SLOTS.filter(s=>s.estado==='reservado').length}</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">🗺️ Mapa Visual del Patio · Planta Baja</div>
+        ${currentRole.id==='gerente'?`<button class="btn btn-primary btn-sm" onclick="openSetupFlota()">⚙️ Flota Fija</button>`:''}
+      </div>
+      <div class="panel-body" style="padding:10px">
+        <div class="yard-legend">
+          <div class="yl-item"><div class="yl-dot" style="background:#dcfce7;border-color:#4ade80"></div> Andén Libre</div>
+          <div class="yl-item"><div class="yl-dot" style="background:#fef3c7;border-color:#fbbf24"></div> Descargando</div>
+          <div class="yl-item"><div class="yl-dot" style="background:#dbeafe;border-color:#60a5fa"></div> Cargando</div>
+          <div class="yl-item"><div class="yl-dot" style="background:#f0fdf4;border-color:#86efac"></div> Slot Libre</div>
+          <div class="yl-item"><div class="yl-dot" style="background:#fff1f2;border-color:#fca5a5"></div> Slot Ocupado</div>
+          <div class="yl-item"><div class="yl-dot" style="background:#eff6ff;border-color:#93c5fd"></div> Flota Fija</div>
+        </div>
+      </div>
+      <div class="yard-container"><div class="yard-canvas" id="yard-canvas"></div></div>
+    </div>`;
+  buildYardMap();
+}
+
+function buildYardMap(){
+  const canvas=document.getElementById('yard-canvas');if(!canvas)return;
+  const bldgs=[{cls:'frio',l:10,t:80,w:220,h:200,lbl:'CÁMARA\nFRÍO\n(0°C / +6°C)'},{cls:'cong',l:240,t:80,w:220,h:200,lbl:'CÁMARA\nCONGELADO\n(-18°C ±2°C)'},{cls:'desp',l:470,t:80,w:200,h:200,lbl:'ZONA\nDESPACHO'},{cls:'admin',l:682,t:80,w:200,h:140,lbl:'ADMIN\n/ CONTROL'}];
+  const andenesA=ANDENES.A.map((a,i)=>({...a,l:10+i*28,t:280,w:22,h:40}));
+  const andenesB=ANDENES.B.map((a,i)=>({...a,l:240+i*38,t:280,w:32,h:40}));
+  const andenesC1=ANDENES.C.slice(0,5).map((a,i)=>({...a,l:470+i*38,t:280,w:32,h:40}));
+  const andenesC2=ANDENES.C.slice(5).map((a,i)=>({...a,l:470+i*38,t:335,w:32,h:40}));
+  const andenesD=ANDENES.D.map((a,i)=>({...a,l:682+i*46,t:290,w:40,h:44}));
+  const slotsPA=SLOTS.filter(s=>s.zona==='PA').map((s,i)=>({...s,l:10+i*58,t:405,w:50,h:32}));
+  const slotsPB=SLOTS.filter(s=>s.zona==='PB').map((s,i)=>({...s,l:10+i*58,t:480,w:50,h:32}));
+  const slotsPC=SLOTS.filter(s=>s.zona==='PC').map((s,i)=>({...s,l:400+i*82,t:430,w:70,h:32}));
+  let html='';
+  html+=`<div class="y-road" style="left:0;top:380px;width:900px;height:18px"></div>`;
+  html+=`<div class="y-road" style="left:0;top:455px;width:380px;height:18px"></div>`;
+  html+=`<div class="y-road-lbl" style="left:4px;top:385px">➔ Entrada</div>`;
+  html+=`<div class="y-road-lbl" style="left:4px;top:460px">Fila PA</div>`;
+  html+=`<div class="y-road-lbl" style="left:4px;top:490px">Fila PB</div>`;
+  html+=`<div class="y-road-lbl" style="left:400px;top:412px">Flota Fija / Área PC</div>`;
+  bldgs.forEach(b=>{html+=`<div class="y-bldg ${b.cls}" style="left:${b.l}px;top:${b.t}px;width:${b.w}px;height:${b.h}px">${b.lbl.replace(/\n/g,'<br>')}</div>`;});
+  html+=`<div class="y-road-lbl" style="left:10px;top:268px;color:#2563eb;font-weight:800">◆ ZONA A – Fresco</div>`;
+  html+=`<div class="y-road-lbl" style="left:250px;top:268px;color:#7c3aed;font-weight:800">◆ ZONA B – Congelado</div>`;
+  html+=`<div class="y-road-lbl" style="left:470px;top:268px;color:#059669;font-weight:800">◆ ZONA C – Despacho Cong.</div>`;
+  html+=`<div class="y-road-lbl" style="left:682px;top:268px;color:#d97706;font-weight:800">◆ ZONA D – Desp. Fresco</div>`;
+  [...andenesA,...andenesB,...andenesC1,...andenesC2,...andenesD].forEach(a=>{
+    const tempHtml=a.temp?`<div style="font-family:'DM Mono';font-size:6px;color:${a.temp.startsWith('-')?'#7c3aed':'#2563eb'}">${a.temp}</div>`:'';
+    html+=`<div class="y-anden ${a.estado}" style="left:${a.l}px;top:${a.t}px;width:${a.w}px;height:${a.h}px" onclick="abrirAnden('${a.id}')" title="${a.id}${a.patente?' · '+a.patente:''}"><div class="y-anden-num">${a.id}</div>${a.patente?`<div class="y-anden-pat">${a.patente}</div>`:''}${tempHtml}</div>`;
+  });
+  [...slotsPA,...slotsPB,...slotsPC].forEach(s=>{
+    const click=currentRole.canEdit?`onclick="abrirSlot('${s.id}')" `:'';
+    html+=`<div class="y-slot ${s.estado}" style="left:${s.l}px;top:${s.t}px;width:${s.w}px;height:${s.h}px" ${click}title="${s.id}"><div class="y-slot-num">${s.id}</div>${s.patente?`<div class="y-slot-pat">${s.patente}</div>`:''}${s.ruta&&s.estado==='fijo'?`<div class="y-slot-pat" style="color:#1d4ed8">${s.ruta}</div>`:''}</div>`;
+  });
+  TAREAS.filter(t=>t.estado==='en_curso'&&t.trailer&&t.trailer!=='—').slice(0,3).forEach((t,i)=>{
+    const chof=CHOFERES.find(c=>c.id===t.chId);const bg=chof?chof.color:'#1a6cff';
+    html+=`<div class="y-truck" style="left:820px;top:${400+i*28}px;width:42px;height:22px;background:${bg}20;border-color:${bg};color:${bg}">🚛 <span style="font-size:7px">${t.trailer.substring(0,6)}</span></div>`;
+  });
+  html+=`<div class="y-compass">N</div>`;
+  canvas.innerHTML=html;
+}
+
+function abrirSlot(id){
+  if(!currentRole.canEdit){toast('Sin permisos','rojo');return;}
+  selectedSlotId=id;
+  const s=SLOTS.find(x=>x.id===id);if(!s)return;
+  const fm2=FLOTA.find(f=>f.slot===id);
+  document.getElementById('slot-modal-body').innerHTML=`
+    <div class="field-row">
+      <div class="field"><label>Slot</label><input value="${s.id}" readonly style="background:var(--blue-bg);color:var(--blue);font-weight:700"></div>
+      <div class="field"><label>Estado</label><select id="sl-estado"><option value="libre" ${s.estado==='libre'?'selected':''}>Libre</option><option value="ocupado" ${s.estado==='ocupado'?'selected':''}>Ocupado</option><option value="reservado" ${s.estado==='reservado'?'selected':''}>Reservado</option><option value="fijo" ${s.estado==='fijo'?'selected':''}>Flota Fija</option></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Patente</label><input id="sl-pat" value="${s.patente||''}" placeholder="Ej: BCDK-37" style="text-transform:uppercase"></div>
+      <div class="field"><label>N° Ruta</label><input id="sl-ruta" value="${s.ruta||''}" placeholder="Ej: RT-012"></div>
+    </div>
+    <div class="field"><label>Temperatura (°C)</label><input id="sl-temp" type="number" value="${s.temp?s.temp.replace('°C',''):''}" placeholder="-18" step="0.1"></div>
+    ${fm2?`<div style="background:var(--teal-bg);border:1px solid var(--teal-b);padding:9px 13px;border-radius:var(--r2);margin-top:10px;font-size:11px;color:var(--teal)">✅ <strong>Flota Fija:</strong> ${fm2.patente} · ${fm2.empresa}</div>`:''}`;
+  openM('modal-slot');
+}
+
+async function guardarSlot(){
+  if(!selectedSlotId)return;
+  const s=SLOTS.find(x=>x.id===selectedSlotId);if(!s)return;
+  s.estado=document.getElementById('sl-estado').value;
+  s.patente=document.getElementById('sl-pat').value.toUpperCase();
+  s.ruta=document.getElementById('sl-ruta').value.toUpperCase();
+  const tv=document.getElementById('sl-temp').value;
+  s.temp=tv?`${tv}°C`:'';
+  closeM('modal-slot');
+  await saveState('slots');
+  toast(`✅ Slot ${selectedSlotId} actualizado`,'verde');
+  rPatio();
+}
+
+/* ══════════════════════════════════════════════════ TAREAS ══ */
+function rTareas(){
+  document.getElementById('main-content').innerHTML=`
+    ${roleBanner()}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="font-family:var(--font-h);font-size:14px;font-weight:800">Gestión de Tareas · Choferes de Patio</div>
+      ${currentRole.canCreate?`<button class="btn btn-primary" onclick="openM('modal-tarea')">+ Nueva Tarea</button>`:''}
+    </div>
+    <div class="grid2">
+      <div><div class="sec-div"><div class="sec-div-lbl">⚡ Activas / En Curso</div><div class="sec-div-line"></div></div>${TAREAS.filter(t=>t.estado!=='completada').map(t=>tareaCard(t)).join('')}</div>
+      <div><div class="sec-div"><div class="sec-div-lbl">✅ Completadas · Turno</div><div class="sec-div-line"></div></div>${TAREAS.filter(t=>t.estado==='completada').map(t=>tareaCard(t)).join('')}</div>
+    </div>`;
+}
+
+function rMisTareas(){
+  const ud=USERS_DB[currentUser];
+  const ch=CHOFERES.find(c=>c.nombre===ud?.nombre)||CHOFERES[0];
+  const mis=TAREAS.filter(t=>t.chId===ch?.id);
+  document.getElementById('main-content').innerHTML=`
+    ${roleBanner()}
+    <div class="kpi-strip">
+      <div class="kpi yellow"><div class="kpi-label">Pendientes</div><div class="kpi-value">${mis.filter(t=>t.estado==='pendiente').length}</div></div>
+      <div class="kpi blue"><div class="kpi-label">En Curso</div><div class="kpi-value">${mis.filter(t=>t.estado==='en_curso').length}</div></div>
+      <div class="kpi green"><div class="kpi-label">Completadas</div><div class="kpi-value">${mis.filter(t=>t.estado==='completada').length}</div></div>
+    </div>
+    ${mis.length?mis.map(t=>tareaCard(t)).join(''):'<div style="text-align:center;padding:40px;color:var(--text3)">Sin tareas asignadas</div>'}`;
+}
+
+function tareaCard(t){
+  return`<div class="tarea-card p${t.prio} ${t.estado}" onclick="showTD('${t.id}')">
+    <div class="tarea-head"><span class="tarea-id">${t.id}</span>${badge(t.estado)}</div>
+    <div class="tarea-chofer">${t.chofer}</div>
+    <div class="tarea-tipo">${t.tipo}</div>
+    <div class="tarea-meta"><span>📍 ${t.origen} → ${t.destino}</span>${t.trailer&&t.trailer!=='—'?`<span>🚛 ${t.trailer}</span>`:''}<span>⏱ ETA ${t.eta}</span>${pb(t.prio)}</div>
+    ${currentRole.canEdit&&t.estado!=='completada'?`<div class="btn-group" style="margin-top:8px" onclick="event.stopPropagation()">${t.estado==='pendiente'?`<button class="btn btn-primary btn-sm" onclick="setEstado('${t.id}','en_curso')">▶ Iniciar</button>`:''}${t.estado==='en_curso'?`<button class="btn btn-success btn-sm" onclick="setEstado('${t.id}','completada')">✓ Completar</button>`:''}<button class="btn btn-ghost btn-sm" onclick="msgChofer('${t.id}','${t.chofer}')">💬 Mensaje</button></div>`:''}
+  </div>`;
+}
+
+function showTD(id){const t=TAREAS.find(x=>x.id===id);if(t)toast(`📋 ${t.id} · ${t.tipo} · ${t.chofer}`,'azul');}
+
+async function setEstado(id,ne){
+  const t=TAREAS.find(x=>x.id===id);if(!t)return;
+  t.estado=ne;
+  const m={en_curso:'▶ Tarea iniciada',completada:'✅ Tarea completada',pendiente:'Tarea reabierta'};
+  toast(m[ne]||ne,ne==='completada'?'verde':'azul');
+  if(ne==='en_curso')addNotif('sistema',`Tarea ${id} iniciada`,`${t.tipo} · ${t.origen} → ${t.destino}`,id);
+  await saveState('tareas');
+  if(currentView==='tareas')rTareas();
+  if(currentView==='mis-tareas')rMisTareas();
+}
+
+function msgChofer(taskId,choferName){
+  document.getElementById('msg-panel').classList.add('open');switchMsgTab('chat');
+  const sel=document.getElementById('msg-to');
+  for(let i=0;i<sel.options.length;i++){if(sel.options[i].text.includes(choferName.split(' ')[0])){sel.value=sel.options[i].value;loadConvo();break;}}
+  const inp=document.getElementById('msg-input');inp.value=`[${taskId}] `;inp.focus();
+}
+
+/* ══════════════════════════════════════════════════ CHOFERES ══ */
+function rChoferes(){
+  document.getElementById('main-content').innerHTML=`
+    ${roleBanner()}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="font-family:var(--font-h);font-size:14px;font-weight:800">Equipo de Choferes de Patio</div>
+      ${currentRole.canCreate?`<button class="btn btn-primary btn-sm" onclick="openModalNuevoChofer()">+ Nuevo Chofer</button>`:''}
+    </div>
+    <div class="kpi-strip">
+      <div class="kpi green"><div class="kpi-label">Disponibles</div><div class="kpi-value">${CHOFERES.filter(c=>c.estado==='activo').length}</div></div>
+      <div class="kpi blue"><div class="kpi-label">En Tarea</div><div class="kpi-value">${CHOFERES.filter(c=>c.estado==='en_tarea').length}</div></div>
+      <div class="kpi yellow"><div class="kpi-label">En Pausa</div><div class="kpi-value">${CHOFERES.filter(c=>c.estado==='pausa').length}</div></div>
+      <div class="kpi orange"><div class="kpi-label">Inactivos</div><div class="kpi-value">${CHOFERES.filter(c=>c.estado==='inactivo').length}</div></div>
+    </div>
+    <div class="chofer-grid">
+      ${CHOFERES.map(c=>{const ts=TAREAS.filter(t=>t.chId===c.id&&t.estado!=='completada');
+        return`<div class="chofer-card ${c.estado}" onclick="editarChofer('${c.id}')">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <div class="chofer-av" style="background:${c.color}">${c.ini}</div>
+            <div><div class="chofer-nm">${c.nombre}</div><div class="chofer-eq">Equipo: ${c.eq}</div></div>
+          </div>
+          ${badge(c.estado)}
+          <div style="display:flex;gap:14px;margin-top:10px">
+            <div><div class="c-stat-v">${ts.length}</div><div class="c-stat-l">Tareas</div></div>
+            <div><div class="c-stat-v">${c.km}</div><div class="c-stat-l">km turno</div></div>
+          </div>
+          ${currentRole.canCreate?`<div class="btn-group" style="margin-top:10px" onclick="event.stopPropagation()"><button class="btn btn-primary btn-sm" onclick="openM('modal-tarea')">+ Tarea</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById('msg-panel').classList.add('open');switchMsgTab('chat')">💬</button></div>`:''}
+        </div>`;}).join('')}
+    </div>`;
+}
+
+function editarChofer(id){
+  if(!currentRole.canEdit)return;
+  const c=CHOFERES.find(x=>x.id===id);if(!c)return;
+  document.getElementById('ch-modal-body').innerHTML=`
+    <div class="field-row">
+      <div class="field"><label>ID</label><input value="${c.id}" readonly style="background:var(--blue-bg);color:var(--blue);font-weight:700"></div>
+      <div class="field"><label>Estado</label><select id="ch-estado"><option value="activo" ${c.estado==='activo'?'selected':''}>✅ Disponible</option><option value="en_tarea" ${c.estado==='en_tarea'?'selected':''}>🔵 En Tarea</option><option value="pausa" ${c.estado==='pausa'?'selected':''}>🟡 En Pausa</option><option value="inactivo" ${c.estado==='inactivo'?'selected':''}>⚪ Inactivo</option></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Nombre</label><input id="ch-nombre" value="${c.nombre}"></div>
+      <div class="field"><label>Equipo</label><input id="ch-eq" value="${c.eq}"></div>
+    </div>
+    <div class="field"><label>KM Turno</label><input id="ch-km" type="number" value="${c.km}" min="0"></div>
+    <input type="hidden" id="ch-id-edit" value="${c.id}">`;
+  document.getElementById('modal-chofer-edit').querySelector('.modal-title').textContent='👷 Editar Chofer';
+  document.getElementById('btn-guardar-chofer').onclick=guardarChofer;
+  openM('modal-chofer-edit');
+}
+
+async function guardarChofer(){
+  const id=document.getElementById('ch-id-edit').value;
+  const c=CHOFERES.find(x=>x.id===id);if(!c)return;
+  c.nombre=document.getElementById('ch-nombre').value;
+  c.eq=document.getElementById('ch-eq').value;
+  c.estado=document.getElementById('ch-estado').value;
+  c.km=parseInt(document.getElementById('ch-km').value)||0;
+  closeM('modal-chofer-edit');
+  await saveState('choferes');
+  toast(`✅ ${c.nombre} actualizado`,'verde');
+  rChoferes();
+}
+
+function openModalNuevoChofer(){
+  document.getElementById('ch-modal-body').innerHTML=`
+    <div class="field-row">
+      <div class="field"><label>ID (ej: C007)</label><input id="ch-id-edit" placeholder="C007"></div>
+      <div class="field"><label>Estado</label><select id="ch-estado"><option value="activo">✅ Disponible</option><option value="inactivo">⚪ Inactivo</option></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Nombre</label><input id="ch-nombre" placeholder="Nombre Apellido"></div>
+      <div class="field"><label>Equipo</label><input id="ch-eq" placeholder="Ej: YJ-03"></div>
+    </div>
+    <div class="field"><label>KM turno inicial</label><input id="ch-km" type="number" value="0" min="0"></div>`;
+  document.getElementById('modal-chofer-edit').querySelector('.modal-title').textContent='👷 Nuevo Chofer';
+  document.getElementById('btn-guardar-chofer').onclick=crearNuevoChofer;
+  openM('modal-chofer-edit');
+}
+
+async function crearNuevoChofer(){
+  const id=document.getElementById('ch-id-edit').value.trim().toUpperCase();
+  if(!id){toast('Ingresa un ID','rojo');return;}
+  if(CHOFERES.find(c=>c.id===id)){toast('ID ya existe','rojo');return;}
+  const nombre=document.getElementById('ch-nombre').value.trim();
+  if(!nombre){toast('Ingresa un nombre','rojo');return;}
+  const ini=nombre.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  const colors=['#1a6cff','#0891b2','#16a34a','#d97706','#7c3aed','#c04b00'];
+  CHOFERES.push({id,nombre,ini,eq:document.getElementById('ch-eq').value.trim()||'—',color:colors[CHOFERES.length%colors.length],estado:document.getElementById('ch-estado').value,tareas:0,km:parseInt(document.getElementById('ch-km').value)||0});
+  closeM('modal-chofer-edit');
+  await saveState('choferes');
+  toast(`✅ Chofer ${nombre} agregado`,'verde');
+  document.getElementById('btn-guardar-chofer').onclick=guardarChofer;
+  rChoferes();
+}
+
+/* ══════════════════════════════════════════════════════ GATE ══ */
+function rGate(){
+  document.getElementById('main-content').innerHTML=`
+    ${roleBanner()}
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">🚦 Registro de Ingreso / Salida</div></div>
+        <div class="panel-body">
+          <div class="field-row">
+            <div class="field"><label>Patente</label><input id="g-pat" placeholder="XXXX-00" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')regE()"></div>
+            <div class="field"><label>Conductor</label><input id="g-con" placeholder="Nombre conductor"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Transportista</label><input id="g-car" placeholder="Empresa"></div>
+            <div class="field"><label>Temperatura (°C)</label><input id="g-temp" type="number" step="0.1" placeholder="-18"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Operación</label><select id="g-op"><option>Recepción</option><option>Despacho</option><option>Tránsito</option></select></div>
+            <div class="field"><label>N° Sello</label><input id="g-sello" placeholder="SL-XXXXX"></div>
+          </div>
+          <div class="field" style="margin-bottom:10px"><label>Andén Asignado</label><input id="g-anden" placeholder="Ej: A01, B03"></div>
+          <div class="btn-group"><button class="btn btn-success" onclick="regE()">✅ Registrar Ingreso</button><button class="btn btn-danger" onclick="regS()">🚪 Registrar Salida</button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">🔒 Estado Gates</div></div>
+        <div class="panel-body">
+          ${[{n:1,s:'g',v:'Ingreso · Habilitado'},{n:2,s:'g',v:'Ingreso · Habilitado'},{n:3,s:'y',v:'Salida · Precaución'},{n:4,s:'r',v:'Cerrado · Fuera de turno'}].map(g=>`<div class="gate-lane"><div class="gate-n">${g.n}</div><div class="gate-light ${g.s}"></div><div class="gate-info"><div class="gate-placa">Gate ${g.n}</div><div class="gate-desc">${g.v}</div></div></div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">📋 Log de Accesos · Turno Actual</div><span style="font-size:11px;color:var(--text3)">${GATE_LOG.length} registros</span></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Hora</th><th>Tipo</th><th>Patente</th><th>Conductor</th><th>Transportista</th><th>Operación</th><th>Andén</th><th>Sello</th><th>Temp</th><th>Estado</th></tr></thead><tbody id="gl">${gateRows()}</tbody></table></div>
+    </div>`;
+}
+
+function gateRows(){
+  return GATE_LOG.map(g=>`<tr><td class="td-mono">${g.hora}</td><td>${g.tipo==='Ingreso'?'<span class="badge verde">Ingreso</span>':'<span class="badge rojo">Salida</span>'}</td><td class="td-mono">${g.pat}</td><td>${g.cond}</td><td>${g.carrier}</td><td>${g.op}</td><td class="td-bold">${g.anden}</td><td class="td-mono" style="font-size:10px">${g.sello}</td><td><span class="temp ${g.temp&&g.temp.startsWith('-')?'cong':'frio'}" style="font-size:12px">${g.temp||'—'}</span></td><td>${g.ok?'<span class="badge verde">OK</span>':'<span class="badge naranja">⚠ Revisar</span>'}</td></tr>`).join('');
+}
+
+async function regE(){
+  const p=document.getElementById('g-pat').value.trim().toUpperCase();
+  if(!p){toast('Ingresa la patente','rojo');return;}
+  const tv=document.getElementById('g-temp').value;
+  GATE_LOG.unshift({hora:nowHHMM(),tipo:'Ingreso',pat:p,cond:document.getElementById('g-con').value||'—',carrier:document.getElementById('g-car').value||'—',op:document.getElementById('g-op').value,anden:document.getElementById('g-anden').value||'Por asignar',sello:document.getElementById('g-sello').value||'—',temp:tv?`${tv}°C`:'—',ok:true});
+  ['g-pat','g-car','g-con','g-temp','g-sello','g-anden'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  await saveState('gateLog');
+  toast(`✅ Ingreso: ${p}`,'verde');
+  addNotif('sistema',`Ingreso: ${p}`,`Conductor registrado en portería`,null);
+  const gl=document.getElementById('gl');if(gl)gl.innerHTML=gateRows();
+}
+
+async function regS(){
+  const p=document.getElementById('g-pat').value.trim().toUpperCase();
+  if(!p){toast('Ingresa la patente','rojo');return;}
+  GATE_LOG.unshift({hora:nowHHMM(),tipo:'Salida',pat:p,cond:'—',carrier:'—',op:'Salida',anden:'—',sello:'—',temp:'—',ok:true});
+  ['g-pat','g-car','g-con','g-temp','g-sello','g-anden'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  await saveState('gateLog');
+  toast(`🚪 Salida: ${p}`,'amarillo');
+  const gl=document.getElementById('gl');if(gl)gl.innerHTML=gateRows();
+}
+
+/* ══════════════════════════════════════════════════ ALERTAS ══ */
+function rAlertas(){
+  const ac=ALERTAS.filter(a=>a.activa);const hi=ALERTAS.filter(a=>!a.activa);
+  document.getElementById('main-content').innerHTML=`
+    ${roleBanner()}
+    <div class="kpi-strip">
+      <div class="kpi red"><div class="kpi-label">Críticas</div><div class="kpi-value">${ac.filter(a=>a.tipo==='critica').length}</div></div>
+      <div class="kpi yellow"><div class="kpi-label">Advertencias</div><div class="kpi-value">${ac.filter(a=>a.tipo==='advertencia').length}</div></div>
+      <div class="kpi blue"><div class="kpi-label">Activas</div><div class="kpi-value">${ac.length}</div></div>
+      <div class="kpi green"><div class="kpi-label">Resueltas</div><div class="kpi-value">${hi.length}</div></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+      ${currentRole.canCreate?`<button class="btn btn-danger btn-sm" onclick="openM('modal-nueva-alerta')">+ Nueva Alerta</button>`:''}
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">🔴 Alertas Activas</div>${currentRole.canEdit?`<button class="btn btn-danger btn-sm" onclick="resolverTodas()">Marcar todas resueltas</button>`:''}</div>
+        <div class="panel-body">${ac.length?ac.map((a,i)=>aHTML(a,i,currentRole.canEdit)).join(''):'<div style="text-align:center;padding:30px;color:var(--text3)">Sin alertas activas 🎉</div>'}</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">✅ Historial · Turno</div></div>
+        <div class="panel-body">${hi.map((a,i)=>aHTML(a,ALERTAS.indexOf(a),false)).join('')}</div>
+      </div>
+    </div>`;
+}
+
+function aHTML(a,idx,wb){
+  return`<div class="alert-item"><div class="alert-ico ${a.c}">${a.ico}</div><div style="flex:1"><div class="alert-txt"><strong>${a.titulo}</strong></div><div class="alert-txt">${a.desc}</div><div class="alert-time">${a.hora}</div></div>${wb&&a.activa?`<button class="btn btn-success btn-sm" onclick="resolverIdx(${idx})">✓ Resolver</button>`:''}</div>`;
+}
+
+function resolverIdx(i){const a=ALERTAS[i];if(a){a.activa=false;saveState('alertas');toast(`✅ Resuelta: ${a.titulo}`,'verde');rAlertas();updNavBadge();}}
+async function resolverTodas(){ALERTAS.forEach(a=>a.activa=false);await saveState('alertas');toast('✅ Todas resueltas','verde');rAlertas();updNavBadge();}
+function updNavBadge(){const c=ALERTAS.filter(a=>a.activa).length;const t=document.querySelector('.tab[data-view="alertas"] .tab-badge');if(t)t.textContent=c;}
+
+async function crearAlerta(){
+  const tipo=document.getElementById('na-tipo').value;
+  const titulo=document.getElementById('na-titulo').value.trim();
+  const desc=document.getElementById('na-desc').value.trim();
+  if(!titulo){toast('Ingresa un título','rojo');return;}
+  const icoMap={critica:'🚨',advertencia:'⚠️',info:'ℹ️'};
+  const cMap={critica:'r',advertencia:'y',info:'b'};
+  ALERTAS.unshift({tipo,ico:icoMap[tipo],c:cMap[tipo],titulo,desc:desc||titulo,hora:nowHHMM(),activa:true});
+  closeM('modal-nueva-alerta');
+  document.getElementById('na-titulo').value='';document.getElementById('na-desc').value='';
+  await saveState('alertas');
+  toast(`🚨 Alerta: ${titulo}`,tipo==='critica'?'rojo':'amarillo');
+  rAlertas();updNavBadge();
+}
+
+/* ══════════════════════════════════════════════════════ SETUP ══ */
+function rSetup(){
+  document.getElementById('main-content').innerHTML=`
+    ${roleBanner()}
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div style="font-family:var(--font-h);font-size:14px;font-weight:800">⚙️ Configuración del Sistema YMS</div>
+      <div id="conn-badge" class="badge gris">⚪ Verificando...</div>
+    </div>
+    <div class="grid3">
+      <div class="panel" style="cursor:pointer" onclick="openSetupFlota()">
+        <div class="panel-body" style="text-align:center;padding:30px">
+          <div style="font-size:36px;margin-bottom:10px">🚛</div>
+          <div style="font-family:var(--font-h);font-size:14px;font-weight:800">Flota Fija del Patio</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:5px">Patentes, rutas, temperaturas y slots</div>
+          <div style="margin-top:12px"><span class="badge teal">${FLOTA.length} vehículos</span></div>
+        </div>
+      </div>
+      <div class="panel" style="cursor:pointer" onclick="openSetupUsuarios()">
+        <div class="panel-body" style="text-align:center;padding:30px">
+          <div style="font-size:36px;margin-bottom:10px">👷</div>
+          <div style="font-family:var(--font-h);font-size:14px;font-weight:800">Usuarios y Contraseñas</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:5px">Gestión de accesos del sistema</div>
+          <div style="margin-top:12px"><span class="badge azul">${Object.keys(USERS_DB).length} usuarios</span></div>
+        </div>
+      </div>
+      <div class="panel" style="cursor:pointer" onclick="openSetupCD()">
+        <div class="panel-body" style="text-align:center;padding:30px">
+          <div style="font-size:36px;margin-bottom:10px">📐</div>
+          <div style="font-family:var(--font-h);font-size:14px;font-weight:800">Parámetros del CD</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:5px">Nombre, zonas y temperaturas</div>
+          <div style="margin-top:12px"><span class="badge gris">${cdConfig.nombre}</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">🚛 Resumen Flota Fija</div><button class="btn btn-primary btn-sm" onclick="openSetupFlota()">+ Agregar</button></div>
+      <div class="panel-body" style="padding:0">${buildFlotaTable()}</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div class="panel-title">🔧 Herramientas del Sistema</div></div>
+      <div class="panel-body">
+        <div style="margin-bottom:10px;padding:12px;background:${FIREBASE_CONFIGURED?'var(--green-bg)':'var(--yellow-bg)'};border:1px solid ${FIREBASE_CONFIGURED?'var(--green-b)':'var(--yellow-b)'};border-radius:var(--r2);font-size:11px;color:${FIREBASE_CONFIGURED?'var(--green)':'var(--yellow)'}">
+          ${FIREBASE_CONFIGURED?'🟢 <strong>Firebase activo:</strong> datos sincronizados en tiempo real entre todos los dispositivos.':'🟡 <strong>Modo local:</strong> datos guardados solo en este navegador. Para multi-dispositivo, configura Firebase en el bloque FIREBASE_CONFIG del código.'}
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-ghost" onclick="exportarDatos()">📥 Exportar JSON</button>
+          ${!FIREBASE_CONFIGURED?`<button class="btn btn-ghost" onclick="importarDatos()">📤 Importar JSON</button>`:''}
+          <button class="btn btn-danger" onclick="resetToSeed()">🔄 Restablecer datos iniciales</button>
+        </div>
+      </div>
+    </div>`;
+  // Actualizar badge de conexión
+  setTimeout(()=>{showConnectionBadge(FIREBASE_CONFIGURED?(firebaseReady?'firebase':'error'):'local');},100);
+}
+
+/* ─── Setup Flota ─── */
+function openSetupFlota(){
+  const sel=document.getElementById('fl-slot');
+  sel.innerHTML='<option value="">— Sin slot fijo —</option>'+SLOTS.map(s=>`<option value="${s.id}">${s.id} · ${s.estado==='fijo'?'(Flota fija)':s.estado}</option>`).join('');
+  renderFlotaTabla();openM('modal-flota');
+}
+function renderFlotaTabla(){document.getElementById('flota-tabla').innerHTML=buildFlotaTable();}
+function buildFlotaTable(){
+  if(!FLOTA.length)return'<div style="text-align:center;padding:20px;color:var(--text3)">Sin vehículos registrados</div>';
+  return`<div style="overflow-x:auto"><table class="fleet-table"><thead><tr><th>Patente</th><th>Ruta</th><th>Empresa</th><th>Tipo</th><th>Temp.</th><th>Rango</th><th>Slot</th><th>Obs.</th><th></th></tr></thead><tbody>${FLOTA.map((f,i)=>{const ok=f.temp>=f.tmin&&f.temp<=f.tmax;return`<tr class="${ok?'fleet-row-active':''}"><td class="td-mono" style="font-weight:700">${f.patente}</td><td><span class="badge azul">${f.ruta}</span></td><td>${f.empresa}</td><td style="font-size:11px;color:var(--text3)">${f.tipo}</td><td><span class="temp-badge ${ok?'temp-ok':f.temp<f.tmin-2||f.temp>f.tmax+2?'temp-crit':'temp-warn'}">${f.temp}°C</span></td><td style="font-family:'DM Mono';font-size:11px">${f.tmin}°C / ${f.tmax}°C</td><td><span class="badge teal">${f.slot||'—'}</span></td><td style="font-size:11px;color:var(--text3);max-width:100px;overflow:hidden;text-overflow:ellipsis">${f.obs||'—'}</td><td><button class="btn btn-danger btn-sm" onclick="eliminarFlota(${i})">🗑</button></td></tr>`;}).join('')}</tbody></table></div>`;
+}
+async function guardarFlota(){
+  const pat=document.getElementById('fl-pat').value.trim().toUpperCase();
+  if(!pat){toast('Ingresa la patente','rojo');return;}
+  const tv=parseFloat(document.getElementById('fl-temp').value)||0;
+  FLOTA.push({patente:pat,ruta:document.getElementById('fl-ruta').value.trim().toUpperCase()||'—',empresa:document.getElementById('fl-empresa').value.trim()||'—',tipo:document.getElementById('fl-tipo').value,temp:tv,tmin:parseFloat(document.getElementById('fl-tmin').value)||tv-2,tmax:parseFloat(document.getElementById('fl-tmax').value)||tv+2,slot:document.getElementById('fl-slot').value||null,obs:document.getElementById('fl-obs').value});
+  const slotId=document.getElementById('fl-slot').value;
+  if(slotId){const s=SLOTS.find(x=>x.id===slotId);if(s){s.estado='fijo';s.patente=pat;s.ruta=document.getElementById('fl-ruta').value.trim().toUpperCase();s.temp=`${tv}°C`;}}
+  ['fl-pat','fl-ruta','fl-empresa','fl-temp','fl-tmin','fl-tmax','fl-obs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  await saveState('flota');await saveState('slots');
+  toast(`✅ ${pat} agregado`,'verde');renderFlotaTabla();
+  if(currentView==='setup')rSetup();
+}
+async function eliminarFlota(i){
+  const f=FLOTA[i];
+  if(f.slot){const s=SLOTS.find(x=>x.id===f.slot);if(s&&s.estado==='fijo')s.estado='libre';}
+  FLOTA.splice(i,1);
+  await saveState('flota');await saveState('slots');
+  toast('Vehículo eliminado','amarillo');renderFlotaTabla();
+  if(currentView==='setup')rSetup();
+}
+
+/* ─── Setup Usuarios ─── */
+function openSetupUsuarios(){renderUsuariosTabla();openM('modal-usuarios');}
+
+function renderUsuariosTabla(){
+  const colorOpts = ['#1a6cff','#0891b2','#16a34a','#d97706','#7c3aed','#c9222f','#0e7490','#374151'];
+  document.getElementById('usuarios-tabla').innerHTML=`
+    <div style="overflow-x:auto;margin-top:4px">
+      <table class="fleet-table">
+        <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Turno</th><th>Contraseña</th><th>Acciones</th></tr></thead>
+        <tbody>
+          ${Object.entries(USERS_DB).map(([u,d])=>`
+          <tr>
+            <td class="td-mono" style="font-weight:700;color:var(--blue)">${u}</td>
+            <td style="font-weight:600">${d.nombre}</td>
+            <td><span class="badge azul">${ROLES.find(r=>r.id===d.rol)?.name||d.rol}</span></td>
+            <td style="font-size:11px;color:var(--text3)">${d.turno||'—'}</td>
+            <td><input type="password" value="${d.pass}" id="pass_${u}" style="font-family:'DM Mono';font-size:11px;background:var(--bg3);border:1.5px solid var(--border);border-radius:4px;padding:4px 8px;width:110px" onfocus="this.type='text'" onblur="this.type='password'"></td>
+            <td style="display:flex;gap:4px;align-items:center">
+              <button class="btn btn-primary btn-sm" onclick="guardarUsuario('${u}')">💾 Guardar</button>
+              ${u==='gherrera'?`<span style="font-size:10px;color:var(--text4);padding:0 6px">Admin</span>`:
+                `<button class="btn btn-danger btn-sm" onclick="eliminarUsuario('${u}')">🗑</button>`}
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:18px;padding:14px 16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2)">
+      <div style="font-family:var(--font-h);font-size:11px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:var(--text3);margin-bottom:12px">➕ Crear nuevo usuario</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+        <div class="field"><label>Usuario (login)</label><input id="nu-user" placeholder="ej: jsoto" style="text-transform:lowercase" oninput="this.value=this.value.toLowerCase().replace(/\\s/g,'')"></div>
+        <div class="field"><label>Nombre completo</label><input id="nu-nombre" placeholder="Juan Soto"></div>
+        <div class="field"><label>Contraseña</label><input id="nu-pass" type="password" placeholder="mínimo 4 caracteres" onfocus="this.type='text'" onblur="this.type='password'"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px">
+        <div class="field"><label>Rol</label>
+          <select id="nu-rol">
+            ${ROLES.map(r=>`<option value="${r.id}">${r.icon} ${r.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Turno</label><input id="nu-turno" placeholder="Día 07:00-19:00"></div>
+        <div class="field"><label>Color avatar</label>
+          <select id="nu-color">
+            ${colorOpts.map(c=>`<option value="${c}" style="background:${c};color:#fff">${c}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="crearUsuario()">✅ Crear usuario</button>
+    </div>
+    <div style="margin-top:10px;padding:9px 13px;background:${firebaseReady?'var(--green-bg)':'var(--yellow-bg)'};border:1px solid ${firebaseReady?'var(--green-b)':'var(--yellow-b)'};border-radius:var(--r2);font-size:11px;color:${firebaseReady?'var(--green)':'var(--yellow)'}">
+      ${firebaseReady?'🟢 <strong>Firebase activo:</strong> los nuevos usuarios estarán disponibles en todos los dispositivos al instante.':'🟡 <strong>Modo local:</strong> los usuarios solo se guardarán en este navegador.'}
+    </div>`;
+}
+
+async function guardarUsuario(u){
+  const inp=document.getElementById(`pass_${u}`);
+  const newPass=inp.value.trim();
+  if(newPass.length<4){toast('Mínimo 4 caracteres','rojo');return;}
+  USERS_DB[u].pass=newPass;
+  await saveState('usersDB');
+  toast(`✅ Usuario "${u}" actualizado`,'verde');
+}
+
+async function crearUsuario(){
+  const u=document.getElementById('nu-user').value.trim().toLowerCase();
+  const nombre=document.getElementById('nu-nombre').value.trim();
+  const pass=document.getElementById('nu-pass').value.trim();
+  const rol=document.getElementById('nu-rol').value;
+  const turno=document.getElementById('nu-turno').value.trim()||'—';
+  const color=document.getElementById('nu-color').value;
+
+  if(!u){toast('Ingresa el nombre de usuario','rojo');return;}
+  if(!nombre){toast('Ingresa el nombre completo','rojo');return;}
+  if(pass.length<4){toast('La contraseña debe tener mínimo 4 caracteres','rojo');return;}
+  if(USERS_DB[u]){toast(`El usuario "${u}" ya existe','rojo`);return;}
+
+  const ini=nombre.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  USERS_DB[u]={pass,rol,nombre,ini,turno,color};
+  await saveState('usersDB');
+  toast(`✅ Usuario "${u}" creado exitosamente`,'verde');
+  buildMsgTo();
+  renderUsuariosTabla();
+  if(currentView==='setup')rSetup();
+}
+
+async function eliminarUsuario(u){
+  if(u==='gherrera'){toast('No se puede eliminar el usuario administrador','rojo');return;}
+  if(!confirm(`¿Eliminar usuario "${USERS_DB[u]?.nombre||u}"? Esta acción no se puede deshacer.`))return;
+  delete USERS_DB[u];
+  await saveState('usersDB');
+  toast(`Usuario "${u}" eliminado`,'amarillo');
+  buildMsgTo();
+  renderUsuariosTabla();
+  if(currentView==='setup')rSetup();
+}
+
+function cambiarPass(u){guardarUsuario(u);}
+function cambiarNombre(u){
+  const n=prompt(`Nuevo nombre para "${u}":`,USERS_DB[u].nombre);
+  if(n&&n.trim()){USERS_DB[u].nombre=n.trim();USERS_DB[u].ini=n.trim().split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();saveState('usersDB');toast('✅ Nombre actualizado','verde');renderUsuariosTabla();}
+}
+
+/* ─── Setup Config CD ─── */
+function openSetupCD(){
+  document.getElementById('cd-nombre').value=cdConfig.nombre||'';
+  document.getElementById('cd-dir').value=cdConfig.direccion||'';
+  document.getElementById('cd-region').value=cdConfig.region||'';
+  document.getElementById('cd-turno-ini').value=cdConfig.turno_inicio||'07:00';
+  document.getElementById('cd-turno-fin').value=cdConfig.turno_fin||'19:00';
+  document.getElementById('cd-temp-fresco-min').value=cdConfig.temp_fresco_min??0;
+  document.getElementById('cd-temp-fresco-max').value=cdConfig.temp_fresco_max??6;
+  document.getElementById('cd-temp-cong-min').value=cdConfig.temp_cong_min??-20;
+  document.getElementById('cd-temp-cong-max').value=cdConfig.temp_cong_max??-16;
+  document.getElementById('cd-dwell').value=cdConfig.alerta_dwell||180;
+  document.getElementById('cd-notas').value=cdConfig.notas||'';
+  openM('modal-cd-config');
+}
+async function guardarConfigCD(){
+  cdConfig.nombre=document.getElementById('cd-nombre').value.trim()||cdConfig.nombre;
+  cdConfig.direccion=document.getElementById('cd-dir').value.trim();
+  cdConfig.region=document.getElementById('cd-region').value.trim();
+  cdConfig.turno_inicio=document.getElementById('cd-turno-ini').value;
+  cdConfig.turno_fin=document.getElementById('cd-turno-fin').value;
+  cdConfig.temp_fresco_min=parseFloat(document.getElementById('cd-temp-fresco-min').value)||0;
+  cdConfig.temp_fresco_max=parseFloat(document.getElementById('cd-temp-fresco-max').value)||6;
+  cdConfig.temp_cong_min=parseFloat(document.getElementById('cd-temp-cong-min').value)||-20;
+  cdConfig.temp_cong_max=parseFloat(document.getElementById('cd-temp-cong-max').value)||-16;
+  cdConfig.alerta_dwell=parseInt(document.getElementById('cd-dwell').value)||180;
+  cdConfig.notas=document.getElementById('cd-notas').value;
+  const h=document.getElementById('h-cd-name');if(h)h.textContent=cdConfig.nombre;
+  closeM('modal-cd-config');
+  await saveState('cdConfig');
+  toast('✅ Configuración del CD guardada','verde');
+  if(currentView==='setup')rSetup();
+}
+
+/* ─── Herramientas ─── */
+function exportarDatos(){
+  const state={cdConfig,usersDB:USERS_DB,andenes:ANDENES,slots:SLOTS,flota:FLOTA,tareas:TAREAS,choferes:CHOFERES,alertas:ALERTAS,gateLog:GATE_LOG};
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=`YMS_export_${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);
+  toast('📥 Datos exportados','verde');
+}
+function importarDatos(){
+  const input=document.createElement('input');input.type='file';input.accept='.json';
+  input.onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    const text=await file.text();
+    try{
+      const data=JSON.parse(text);
+      if(data.cdConfig)Object.assign(cdConfig,data.cdConfig);
+      if(data.andenes)ANDENES=data.andenes;
+      if(data.slots)SLOTS=data.slots;
+      if(data.flota)FLOTA=data.flota;
+      if(data.tareas)TAREAS=data.tareas;
+      if(data.choferes)CHOFERES=data.choferes;
+      if(data.alertas)ALERTAS=data.alertas;
+      if(data.gateLog)GATE_LOG=data.gateLog;
+      await saveState();
+      toast('✅ Datos importados','verde');
+      if(currentView)refreshCurrentView();
+    }catch(err){toast('Error al importar JSON','rojo');}
+  };
+  input.click();
+}
+async function resetToSeed(){
+  if(!confirm('¿Restablecer todos los datos al estado inicial?\nSe perderán los cambios del turno.'))return;
+  ANDENES=JSON.parse(JSON.stringify(SEED_ANDENES));
+  SLOTS=[{id:'PA-01',zona:'PA',estado:'ocupado',patente:'BCDK-37',ruta:'RT-012',temp:'+3°C'},{id:'PA-02',zona:'PA',estado:'ocupado',patente:'RSTU-89',ruta:'RT-019',temp:'-18°C'},{id:'PA-03',zona:'PA',estado:'libre',patente:'',ruta:'',temp:''},{id:'PA-04',zona:'PA',estado:'ocupado',patente:'GHJK-12',ruta:'RT-034',temp:'+4°C'},{id:'PA-05',zona:'PA',estado:'reservado',patente:'',ruta:'RT-045',temp:''},{id:'PA-06',zona:'PA',estado:'libre',patente:'',ruta:'',temp:''},{id:'PB-01',zona:'PB',estado:'ocupado',patente:'EFGH-23',ruta:'RT-007',temp:'-17°C'},{id:'PB-02',zona:'PB',estado:'ocupado',patente:'ABCD-01',ruta:'RT-003',temp:'-18°C'},{id:'PB-03',zona:'PB',estado:'ocupado',patente:'YZAB-23',ruta:'RT-022',temp:'-20°C'},{id:'PB-04',zona:'PB',estado:'libre',patente:'',ruta:'',temp:''},{id:'PB-05',zona:'PB',estado:'libre',patente:'',ruta:'',temp:''},{id:'PB-06',zona:'PB',estado:'ocupado',patente:'IJKL-45',ruta:'RT-011',temp:'-14°C'},{id:'PC-01',zona:'PC',estado:'fijo',patente:'PLMN-55',ruta:'RT-001',temp:'-18°C'},{id:'PC-02',zona:'PC',estado:'fijo',patente:'MNOP-67',ruta:'RT-002',temp:'-18°C'},{id:'PC-03',zona:'PC',estado:'ocupado',patente:'UVWX-01',ruta:'RT-028',temp:'-19°C'},{id:'PC-04',zona:'PC',estado:'libre',patente:'',ruta:'',temp:''},{id:'PC-05',zona:'PC',estado:'libre',patente:'',ruta:'',temp:''},{id:'PC-06',zona:'PC',estado:'ocupado',patente:'QRST-89',ruta:'RT-014',temp:'-18°C'}];
+  FLOTA=[{patente:'PLMN-55',ruta:'RT-001',empresa:'Transandes',tipo:'Semi-remolque Congelado',temp:-18.2,tmin:-20,tmax:-16,slot:'PC-01',obs:'Equipo Carrier.'},{patente:'MNOP-67',ruta:'RT-002',empresa:'TP Express',tipo:'Semi-remolque Congelado',temp:-18.5,tmin:-20,tmax:-16,slot:'PC-02',obs:''},{patente:'BCDK-37',ruta:'RT-012',empresa:'Ldc Ltda.',tipo:'Semi-remolque Refrigerado',temp:2.8,tmin:0,tmax:6,slot:'PA-01',obs:''},{patente:'ABCD-01',ruta:'RT-003',empresa:'ColdLog SA',tipo:'Semi-remolque Congelado',temp:-18.1,tmin:-20,tmax:-16,slot:'PB-02',obs:''}];
+  await saveState();
+  toast('✅ Datos restablecidos','verde');
+  if(currentView)refreshCurrentView();
+}
+
+/* ══════════════════════════════════════════════ MENSAJERÍA ══ */
+function buildMsgTo(){
+  const sel=document.getElementById('msg-to');sel.innerHTML='<option value="">— Seleccionar destinatario —</option>';
+  Object.entries(USERS_DB).forEach(([u,d])=>{if(u!==currentUser){const opt=document.createElement('option');opt.value=u;opt.text=`${d.ini} · ${d.nombre} (${d.rol})`;sel.appendChild(opt);}});
+}
+function toggleMsg(){const p=document.getElementById('msg-panel');p.classList.toggle('open');if(p.classList.contains('open')){updMsgBell();renderNotifs();}}
+function switchMsgTab(tab){
+  currentMsgTab=tab;
+  ['chat','notif','broadcast'].forEach(t=>{document.getElementById(`msg-tab-${t}`).classList.toggle('active',t===tab);document.getElementById(`msg-${t}-panel`).style.display=t===tab?'flex':'none';if(t==='chat')document.getElementById(`msg-${t}-panel`).style.flexDirection='column';});
+  if(tab==='notif')renderNotifs();
+}
+function loadConvo(){
+  const to=document.getElementById('msg-to').value;currentChatTarget=to;
+  if(!to){document.getElementById('msg-list').innerHTML='<div style="text-align:center;padding:40px;color:var(--text3);font-size:12px">Selecciona un destinatario</div>';return;}
+  const key=[currentUser,to].sort().join('-');
+  if(!CONVOS[key])CONVOS[key]=[];
+  renderConvo(key,to);
+}
+function renderConvo(key,to){
+  const msgs=CONVOS[key]||[];const toUser=USERS_DB[to];
+  document.getElementById('msg-list').innerHTML=msgs.length?msgs.map(m=>{
+    const isMe=m.from===currentUser;const u=USERS_DB[m.from]||{color:'#888',ini:'?',nombre:m.from};
+    return`<div class="msg-item ${isMe?'mine':''}"><div class="msg-av" style="background:${u.color}">${u.ini}</div><div>${m.taskRef?`<div class="msg-task-tag">📋 ${m.taskRef}</div>`:''}<div class="msg-bubble">${m.text}</div><div class="msg-meta">${m.hora} · ${u.nombre.split(' ')[0]}</div></div></div>`;
+  }).join(''):`<div style="text-align:center;padding:30px;color:var(--text3);font-size:11px">Inicia la conversación con ${toUser?.nombre||to}</div>`;
+  const list=document.getElementById('msg-list');list.scrollTop=list.scrollHeight;
+}
+async function sendMsg(){
+  const to=document.getElementById('msg-to').value;
+  if(!to){toast('Selecciona un destinatario','rojo');return;}
+  const txt=document.getElementById('msg-input').value.trim();if(!txt)return;
+  const key=[currentUser,to].sort().join('-');
+  if(!CONVOS[key])CONVOS[key]=[];
+  const taskMatch=txt.match(/\[(T-\d+)\]/);
+  CONVOS[key].push({from:currentUser,to,text:txt,hora:nowHHMM(),taskRef:taskMatch?taskMatch[1]:null});
+  document.getElementById('msg-input').value='';
+  renderConvo(key,to);
+  await saveState('convos');
+  addNotif(currentUser,`Mensaje enviado a ${USERS_DB[to]?.nombre||to}`,txt.substring(0,60),taskMatch?taskMatch[1]:null);
+  toast('Mensaje enviado','verde');
+}
+async function sendBroadcast(){
+  const txt=document.getElementById('broadcast-text').value.trim();const prio=document.getElementById('broadcast-prio').value;
+  if(!txt){toast('Escribe un mensaje','rojo');return;}
+  addNotif(currentUser,`📢 Difusión${prio==='urgente'?' 🔴 URGENTE':''}`,txt,null);
+  document.getElementById('broadcast-text').value='';
+  await saveState('notifs');
+  toast('📢 Difusión enviada','verde');switchMsgTab('chat');
+}
+function addNotif(from,titulo,body,tag){
+  NOTIFS.unshift({id:'N'+Date.now(),from,titulo,body:body.substring(0,80),hora:nowHHMM(),leido:false,tag});
+  updMsgBell();if(currentMsgTab==='notif')renderNotifs();
+}
+function renderNotifs(){
+  const unread=NOTIFS.filter(n=>!n.leido);
+  document.getElementById('notif-list').innerHTML=NOTIFS.slice(0,30).map(n=>`<div class="notif-item ${n.leido?'':'unread'}" onclick="markNotifRead('${n.id}')"><div class="notif-title">${n.titulo}</div><div class="notif-body">${n.body}</div><div class="notif-time">${n.hora} · ${USERS_DB[n.from]?USERS_DB[n.from].nombre.split(' ')[0]:n.from}</div></div>`).join('');
+  document.getElementById('notif-count-badge').textContent=unread.length;
+}
+function markNotifRead(id){const n=NOTIFS.find(x=>x.id===id);if(n){n.leido=true;renderNotifs();updMsgBell();}}
+function updMsgBell(){const unread=NOTIFS.filter(n=>!n.leido).length;const badge=document.getElementById('msg-bell-count');badge.textContent=unread;badge.className='msg-bell-badge'+(unread>0?' show':'');}
+
+/* ══════════════════════════════════════ CREAR TAREA ══ */
+async function crearTarea(){
+  const tipo=document.getElementById('nt-tipo').value;
+  const prio=parseInt(document.getElementById('nt-prio').value);
+  const orig=document.getElementById('nt-orig').value||'—';
+  const dest=document.getElementById('nt-dest').value||'—';
+  const cs=document.getElementById('nt-chofer');
+  const chNom=cs.options[cs.selectedIndex].text.split(' · ')[1];
+  const trailer=document.getElementById('nt-trailer').value||'—';
+  const inst=document.getElementById('nt-inst').value;
+  const n=new Date(),h=String(n.getHours()).padStart(2,'0'),m=parseInt(String(n.getMinutes()));
+  const em=(m+12)%60,eh=m+12>=60?String(parseInt(h)+1).padStart(2,'0'):h;
+  const id='T-'+String(Math.floor(Math.random()*9000)+1000);
+  TAREAS.unshift({id,tipo,chofer:chNom,chId:cs.value,origen:orig,destino:dest,trailer,prio,estado:'pendiente',inicio:'—',eta:`${eh}:${String(em).padStart(2,'0')}`,inst});
+  if(document.getElementById('nt-notif').value==='1')addNotif(currentUser,`Nueva tarea: ${id}`,`${tipo} · ${orig} → ${dest}`,id);
+  closeM('modal-tarea');
+  await saveState('tareas');
+  toast(`✅ Tarea ${id} asignada a ${chNom}`,'verde');
+  ['nt-orig','nt-dest','nt-trailer','nt-inst'].forEach(i=>{const e=document.getElementById(i);if(e)e.value='';});
+  if(currentView==='tareas')rTareas();
+  if(currentView==='dashboard')rDashboard();
+}
+
+/* ══════════════════════════════════════ INIT ══ */
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+(async()=>{
+  await initFirebase();
+  startLoginRefresh(); // Polling de usersDB mientras se está en el login
+})();
+
+</script>
+</body>
+</html>

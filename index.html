@@ -2796,7 +2796,6 @@ body[data-winui="true"] #y-taskbar{display:flex;}
       <button class="nb admin-only" onclick="showView('config')"><span class="ni">🔧</span><span class="nl">Config</span></button>
       <button class="nb admin-only" onclick="showView('config_cd')"><span class="ni">🏢</span><span class="nl">Config CD</span></button>
       <button class="nb admin-only" onclick="showView('config_slots')"><span class="ni">🗺️</span><span class="nl">Config Slots</span></button>
-      <button class="nb" onclick="window.open('etiquetas_rack.html','_blank')" style="border-left:3px solid var(--c-warn);"><span class="ni">🏷</span><span class="nl">Etiquetas Rack</span></button>
     </div>
     <div id="presence-bar">
       <div class="pb-head">ONLINE</div>
@@ -3527,7 +3526,7 @@ body[data-winui="true"] #y-taskbar{display:flex;}
                 <div class="fg mb6"><label>Operación permitida</label><select id="cfg-dock-op"><option value="descarga">Descarga</option><option value="carga">Carga</option><option value="descarga_carga">Descarga + Carga</option><option value="devolucion">Devolución</option></select></div>
                 <div class="fg mb6"><label>Plantas compatibles</label><input type="text" id="cfg-dock-plantas" placeholder="Rancagua, Quilicura... (o TODAS)"></div>
                 <div class="fg mb6"><label>Tiempo máx. en andén (min)</label><input type="number" id="cfg-dock-maxtime" value="120" min="10" max="480"></div>
-                <div class="fg mb6"><label>Estado inicial</label><select id="cfg-dock-status"><option value="free">Libre</option><option value="blocked">Bloqueado</option></select></div>
+                <div class="fg mb6"><label>Estado inicial</label><select id="cfg-dock-status"><option value="libre">Libre</option><option value="bloqueado">Bloqueado</option></select></div>
                 <div style="display:flex;gap:6px;"><button class="btn btn-ok" style="flex:1;" onclick="saveAnden()">GUARDAR</button><button class="btn" onclick="clearDockForm()">LIMPIAR</button></div>
               </div>
             </div>
@@ -3760,16 +3759,13 @@ body[data-winui="true"] #y-taskbar{display:flex;}
             <div class="ph">⚙ CONFIGURACIÓN SUPABASE</div>
             <div class="pb">
               <div class="fr">
-                <div class="fg"><label>Supabase URL</label><input type="text" id="sb-url-input" placeholder="https://xxx.supabase.co"></div>
+                <div class="fg"><label>Supabase URL (fija en despliegue)</label><input type="text" id="sb-url-input" readonly style="opacity:.7;"></div>
               </div>
-              <div class="fr">
-                <div class="fg"><label>Anon Key</label><input type="password" id="sb-key-input" placeholder="eyJ..."></div>
-              </div>
-              <div class="fr">
-                <div class="fg"><label>Service Role Key <span style="color:var(--c-warn);font-size:10px;">(necesario para crear usuarios desde la app)</span></label><input type="password" id="sb-service-key-input" placeholder="eyJ... → Supabase: Project Settings → API → service_role secret"></div>
+              <div style="font-size:9px;color:var(--tx-dim);margin:4px 0 8px;">
+                Las credenciales están integradas en el despliegue. La creación de usuarios se realiza vía
+                Edge Function segura del lado servidor (<b>admin-create-user</b>) — no se requiere ninguna llave adicional en el navegador.
               </div>
               <div style="display:flex;gap:8px;margin-top:8px;">
-                <button class="btn btn-ok" onclick="saveSupabaseConfig()">GUARDAR Y RECONECTAR</button>
                 <button class="btn" onclick="testSupabase()">PROBAR CONEXIÓN</button>
               </div>
               <div id="sb-status" style="margin-top:10px;font-size: 8px;"></div>
@@ -4129,7 +4125,7 @@ body[data-winui="true"] #y-taskbar{display:flex;}
     <div class="mh"><span class="mh-title">+ NUEVO ANDÉN</span><button class="btn btn-err" onclick="closeModal('modal-dock')">✕</button></div>
     <div class="mb-inner">
       <div class="fr"><div class="fg"><label>Código</label><input type="text" id="dock-code" placeholder="A01"></div><div class="fg"><label>Tipo</label><select id="dock-type"><option value="frigorifico">Frigorífico</option><option value="seco">Seco</option><option value="mixto">Mixto</option></select></div></div>
-      <div class="fr"><div class="fg"><label>Operación Permitida</label><select id="dock-op"><option value="descarga">Descarga</option><option value="carga">Carga</option><option value="mixta">Mixta</option></select></div><div class="fg"><label>Estado Inicial</label><select id="dock-status"><option value="free">Libre</option><option value="blocked">Bloqueado</option></select></div></div>
+      <div class="fr"><div class="fg"><label>Operación Permitida</label><select id="dock-op"><option value="descarga">Descarga</option><option value="carga">Carga</option><option value="mixta">Mixta</option></select></div><div class="fg"><label>Estado Inicial</label><select id="dock-status"><option value="libre">Libre</option><option value="bloqueado">Bloqueado</option></select></div></div>
     </div>
     <div class="mf"><button class="btn" onclick="closeModal('modal-dock')">CANCELAR</button><button class="btn btn-ok" onclick="crearAnden()">[ CREAR ANDÉN ]</button></div>
   </div>
@@ -8458,7 +8454,7 @@ function selectDock(d) {
   const carrier = visit ? STATE.carriers.find(c => c.codigo === visit.patente) : null;
   const elapsed = d.inicio_ocupacion ? Math.round((Date.now() - new Date(d.inicio_ocupacion)) / 60000) : 0;
   const maxT = d.max_tiempo || STATE.params?.dwell_max || 180;
-  const pct  = d.estado === 'busy' ? Math.min(100, Math.round(elapsed / maxT * 100)) : 0;
+  const pct  = dockEstadoNormalizado(d.estado) === 'ocupado' ? Math.min(100, Math.round(elapsed / maxT * 100)) : 0;
   const barCls = pct > 85 ? 'err' : pct > 60 ? 'warn' : '';
   const isAdmin = ['administrador','jefe_ops','supervisor_andenes'].includes(STATE.profile?.rol);
 
@@ -8466,7 +8462,7 @@ function selectDock(d) {
     <div class="panel" style="margin:8px;">
       <div class="ph" style="display:flex;align-items:center;gap:10px;">
         <span style="font-size: 9px;font-weight:800;font-family:var(--font);">${d.codigo}</span>
-        <span class="badge badge-${d.estado === 'free' ? 'ok' : d.estado === 'busy' ? 'warn' : 'err'}">${d.estado?.toUpperCase()}</span>
+        <span class="badge badge-${dockEstadoNormalizado(d.estado) === 'libre' ? 'ok' : dockEstadoNormalizado(d.estado) === 'ocupado' ? 'warn' : 'err'}">${d.estado?.toUpperCase()}</span>
         <span style="font-size:10px;color:var(--tx-muted);">${(d.tipo||'').toUpperCase()} · ${(d.operacion_permitida||'').toUpperCase()}</span>
       </div>
       <div class="pb">
@@ -8599,14 +8595,24 @@ async function crearAnden() {
   const st     = document.getElementById('dock-status').value;
   if (!codigo) { notify('Ingrese código de andén', 'error'); return; }
 
+  if (STATE.docks.find(d => d.codigo === codigo)) {
+    Audio.play('error');
+    notify('⛔ El código ' + codigo + ' ya existe', 'error'); return;
+  }
   const newDock = { id: 'd' + Date.now(), codigo, tipo, operacion_permitida: op, estado: st };
   if (STATE.usingSeed) {
     STATE.docks.push(newDock);
   } else {
-    const { data } = await sb.from('docks').insert({
-      codigo, tipo, operacion_permitida: op, estado: st,
+    const { data, error } = await sb.from('docks').insert({
+      codigo, tipo, operacion_permitida: op, estado: st, site_id: STATE.currentSiteUUID || null,
     }).select().single();
-    if (data) STATE.docks.push(data);
+    if (error) {
+      console.error('[YMS] crearAnden error:', error);
+      Audio.play('error');
+      notify('⛔ No se pudo crear el andén: ' + (error.message || error.code || 'error de servidor'), 'error');
+      return;
+    }
+    STATE.docks.push(data);
     await auditLog('dock', 'ANDÉN_CREADO', `Nuevo andén ${codigo} creado`);
   }
   closeModal('modal-dock');
@@ -8657,7 +8663,7 @@ function renderVisionGeneral() {
   const rows = [];
 
   // 1. Vehículos en andenes
-  STATE.docks.filter(d => d.estado === 'busy').forEach(d => {
+  STATE.docks.filter(d => dockEstadoNormalizado(d.estado) === 'ocupado').forEach(d => {
     const v = STATE.visits.find(v => v.dock_id === d.id || v.id === d.truck_id);
     const mins = d.inicio_ocupacion ? Math.round((now - new Date(d.inicio_ocupacion)) / 60000) : 0;
     const maxT = d.max_tiempo || STATE.params?.dwell_max || 180;
@@ -9399,7 +9405,7 @@ function loadReports() {
   const aprobadas = STATE.returns.filter(r => r.estado === 'aprobada').length;
   const rechazadas = STATE.returns.filter(r => r.estado === 'rechazada').length;
   const util = STATE.docks.length
-    ? Math.round(STATE.docks.filter(d => d.estado === 'busy').length / STATE.docks.length * 100) : 0;
+    ? Math.round(STATE.docks.filter(d => dockEstadoNormalizado(d.estado) === 'ocupado').length / STATE.docks.length * 100) : 0;
 
   kpis.innerHTML = `
     <div class="kpi info"><div class="kpi-lbl">Total Ingresos</div><div class="kpi-val">${totalIngresos}</div><div class="kpi-sub">en período</div></div>
@@ -10019,7 +10025,7 @@ function openNuevoCarro() {
   const andenSel = document.getElementById('carro-anden-destino');
   if (andenSel) {
     andenSel.innerHTML = '<option value="">Sin asignar</option>' +
-      STATE.docks.filter(function(d){ return d.estado === 'free'; }).map(function(d){
+      STATE.docks.filter(function(d){ return dockEstadoNormalizado(d.estado) === 'libre'; }).map(function(d){
         return '<option value="' + d.id + '">' + d.codigo + ' — ' + (d.tipo||'').toUpperCase() + '</option>';
       }).join('');
   }
@@ -10502,7 +10508,14 @@ async function saveAnden() {
       if (!dock.truck_id) dock.estado = status;
     }
     if (!STATE.usingSeed) {
-      await sb.from('docks').update({ codigo, tipo, operacion_permitida: op, plantas_compat: plantas, max_tiempo: maxtime }).eq('id', editId);
+      const { error } = await sb.from('docks').update({ codigo, tipo, operacion_permitida: op, plantas_compat: plantas, max_tiempo: maxtime }).eq('id', editId);
+      if (error) {
+        console.error('[YMS] saveAnden update error:', error);
+        Audio.play('error');
+        notify('⛔ No se pudo actualizar el andén: ' + (error.message || error.code || 'error de servidor'), 'error');
+        await loadDocks(); renderAndenes(); renderConfigDocks();
+        return;
+      }
       await loadDocks();
     }
     Audio.play('ok');
@@ -10517,8 +10530,16 @@ async function saveAnden() {
     const newD = { id: 'd' + Date.now(), codigo, tipo, operacion_permitida: op, plantas_compat: plantas, max_tiempo: maxtime, estado: status };
     STATE.docks.push(newD);
     if (!STATE.usingSeed) {
-      const { data } = await sb.from('docks').insert({ codigo, tipo, operacion_permitida: op, plantas_compat: plantas, max_tiempo: maxtime, estado: status, site_id: STATE.currentSiteUUID || null }).select().single();
-      if (data) { STATE.docks.pop(); STATE.docks.push(data); }
+      const { data, error } = await sb.from('docks').insert({ codigo, tipo, operacion_permitida: op, plantas_compat: plantas, max_tiempo: maxtime, estado: status, site_id: STATE.currentSiteUUID || null }).select().single();
+      if (error) {
+        console.error('[YMS] saveAnden insert error:', error);
+        STATE.docks.pop(); // rollback local: la base rechazó el insert
+        Audio.play('error');
+        notify('⛔ No se pudo crear el andén: ' + (error.message || error.code || 'error de servidor'), 'error');
+        renderAndenes(); renderConfigDocks();
+        return;
+      }
+      STATE.docks.pop(); STATE.docks.push(data);
       await auditLog('dock', 'ANDÉN_CREADO', 'Nuevo andén ' + codigo);
     }
     Audio.play('ok');
@@ -10543,7 +10564,7 @@ function editAnden(id) {
   document.getElementById('cfg-dock-op').value       = d.operacion_permitida || 'descarga';
   document.getElementById('cfg-dock-plantas').value  = d.plantas_compat || '';
   document.getElementById('cfg-dock-maxtime').value  = d.max_tiempo || 120;
-  document.getElementById('cfg-dock-status').value   = d.estado === 'blocked' ? 'blocked' : 'free';
+  document.getElementById('cfg-dock-status').value   = dockEstadoNormalizado(d.estado) === 'bloqueado' ? 'bloqueado' : 'libre';
   document.getElementById('cfg-dock-form-title').textContent = 'EDITAR ANDÉN — ' + d.codigo;
   notify('Editando andén ' + d.codigo, 'info');
 }
@@ -10551,13 +10572,18 @@ function editAnden(id) {
 async function deleteAnden(id) {
   const dock = STATE.docks.find(d => d.id === id);
   if (!dock) return;
-  if (dock.estado === 'busy') { notify('⛔ No se puede eliminar un andén ocupado', 'error'); return; }
+  if (['ocupado','reservado'].includes(dockEstadoNormalizado(dock.estado))) { notify('⛔ No se puede eliminar un andén ocupado o reservado', 'error'); return; }
   if (!confirm('¿ELIMINAR andén ' + dock.codigo + '? Esta acción no se puede deshacer.')) return;
-  STATE.docks = STATE.docks.filter(d => d.id !== id);
-  if (!STATE.usingSeed) {
-    await sb.from('docks').delete().eq('id', id);
+  if (!STATE.usingSeed && String(id).includes('-')) {
+    const { error } = await sb.from('docks').delete().eq('id', id);
+    if (error) {
+      console.error('[YMS] deleteAnden error:', error);
+      notify('⛔ No se pudo eliminar el andén: ' + (error.message || error.code || 'error de servidor'), 'error');
+      return;
+    }
     await auditLog('dock', 'ANDÉN_ELIMINADO', 'Andén ' + dock.codigo + ' eliminado');
   }
+  STATE.docks = STATE.docks.filter(d => d.id !== id);
   notify('Andén ' + dock.codigo + ' eliminado', 'ok');
   renderAndenes(); renderDashboard(); renderConfigDocks();
 }
@@ -10579,7 +10605,7 @@ function renderConfigDocks() {
     <td>${(d.tipo||'').toUpperCase()}</td>
     <td>${(d.operacion_permitida||'').replace(/_/g,' ').toUpperCase()}</td>
     <td class="c-dim" style="font-size:10px;">${d.plantas_compat || 'TODAS'}</td>
-    <td><span class="badge badge-${d.estado==='free'?'ok':d.estado==='busy'?'warn':'err'}">${(d.estado||'').toUpperCase()}</span></td>
+    <td><span class="badge badge-${dockEstadoNormalizado(d.estado)==='libre'?'ok':dockEstadoNormalizado(d.estado)==='ocupado'?'warn':'err'}">${(d.estado||'').toUpperCase()}</span></td>
     <td>
       <button class="btn" style="font-size:9px;padding:1px 5px;" onclick="editAnden('${d.id}')">EDITAR</button>
       <button class="btn btn-err" style="font-size:9px;padding:1px 5px;" onclick="deleteAnden('${d.id}')">ELIMINAR</button>
@@ -11353,44 +11379,28 @@ async function createUser() {
     return;
   }
 
-  // ── Con Supabase: Admin API — service key leído desde localStorage (configurado en Config → Supabase) ──
-  const runtimeServiceKey = localStorage.getItem('sb_service_key') || '';
-  if (!runtimeServiceKey) {
-    setMsg('⛔ Service Role Key no configurado — vaya a Configuración → Supabase e ingrese el Service Role Key para crear usuarios desde la app. Alternativamente créelos directamente en Supabase Auth → Users.', 'c-err');
-    notify('⛔ Service Key no configurado — ver Config → Supabase', 'error', 8000);
-    return;
-  }
-  let userId = null;
+  // ── Con Supabase: Edge Function 'admin-create-user' ──
+  // La llave de servicio vive SOLO en el servidor (Edge Function). La función
+  // valida que el JWT del llamador corresponda a un perfil 'administrador'.
   try {
-    setMsg('⌛ Creando usuario vía Admin API...', 'c-warn');
-    const adminRes = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': runtimeServiceKey,
-        'Authorization': `Bearer ${runtimeServiceKey}`,
-      },
-      body: JSON.stringify({
-        email,
-        password: pass,
-        email_confirm: true,
-        user_metadata: { nombre, rol, sitio },
-      }),
+    setMsg('⌛ Creando usuario en la nube...', 'c-warn');
+    const { data: fnData, error: fnErr } = await sb.functions.invoke('admin-create-user', {
+      body: { email, password: pass, nombre, rol, sitio },
     });
-    const adminData = await adminRes.json();
-    if (!adminRes.ok) throw new Error(adminData.message || adminData.msg || adminData.error_description || JSON.stringify(adminData));
-    userId = adminData.id;
+    if (fnErr) {
+      // FunctionsHttpError: extraer el mensaje real del cuerpo de la respuesta
+      let msg = fnErr.message || 'Error al crear usuario';
+      try {
+        const ctx = await fnErr.context?.json?.();
+        if (ctx?.error) msg = ctx.error;
+      } catch(_) {}
+      throw new Error(msg);
+    }
+    if (fnData?.error) throw new Error(fnData.error);
 
-    const { error: profErr } = await sb.from('profiles').upsert({
-      id: userId, nombre, email, rol, sitio, activo: true,
-      username: email.split('@')[0],
-    }, { onConflict: 'id' });
-    if (profErr) console.warn('Profile upsert warning:', profErr.message);
-
-    await sb.from('user_presence').upsert({ id: userId, online: false, updated_at: new Date().toISOString() });
-
-    STATE.users.push({ id: userId, nombre, email, rol, sitio, activo: true, ultimo_acceso: null });
-    setMsg('✅ Usuario <b>' + nombre + '</b> creado correctamente.', 'c-ok');
+    const u = fnData.user;
+    STATE.users.push({ id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, sitio: u.sitio, activo: true, ultimo_acceso: null });
+    setMsg('✅ Usuario <b>' + escHtml(nombre) + '</b> creado correctamente. Ya puede iniciar sesión.', 'c-ok');
     notify('✓ ' + nombre + ' · ' + rol.replace(/_/g,' ').toUpperCase() + ' creado', 'ok');
     await auditLog('config', 'USUARIO_CREADO', nombre + ' · ' + email + ' · ' + rol);
     if (MOBILE_ACCESS_ROLES.includes(rol)) showCreatedLink(nombre, email, rol);
@@ -11626,15 +11636,9 @@ function canActInWorkflow(tipo, paso) {
 //  SUPABASE CONFIG desde UI
 // ══════════════════════════════════════════════
 function saveSupabaseConfig() {
-  const url = (document.getElementById('sb-url-input')?.value||'').trim();
-  const key = (document.getElementById('sb-key-input')?.value||'').trim();
-  const svc = (document.getElementById('sb-service-key-input')?.value||'').trim();
-  if (!url||!key) { notify('Ingrese URL y Anon Key','error'); return; }
-  localStorage.setItem('sb_url', url);
-  localStorage.setItem('sb_key', key);
-  if (svc) localStorage.setItem('sb_service_key', svc);
-  notify('Configuración guardada. Recargando...','ok');
-  setTimeout(()=>location.reload(), 1200);
+  // Deprecado: las credenciales viven en el despliegue (constantes) y la
+  // creación de usuarios usa la Edge Function admin-create-user.
+  notify('Las credenciales están fijadas en el despliegue — no requieren configuración manual.', 'info');
 }
 
 async function testSupabase() {
@@ -11657,11 +11661,9 @@ function copySqlSchema() {
 
 function renderConfigSistema() {
   const urlEl = document.getElementById('sb-url-input');
-  const keyEl = document.getElementById('sb-key-input');
-  const svcEl = document.getElementById('sb-service-key-input');
-  if(urlEl) urlEl.value = SUPABASE_URL.includes('TU_PROYECTO') ? '' : SUPABASE_URL;
-  if(keyEl) keyEl.value = SUPABASE_ANON_KEY.includes('TU_ANON_KEY') ? '' : SUPABASE_ANON_KEY;
-  if(svcEl) { const sv = localStorage.getItem('sb_service_key')||''; svcEl.value = sv; }
+  if(urlEl) urlEl.value = SUPABASE_URL;
+  // Seguridad: purgar cualquier service key que haya quedado en navegadores antiguos
+  try { localStorage.removeItem('sb_service_key'); } catch(_) {}
   const el = document.getElementById('sb-status');
   if(el) el.innerHTML = _sbConfigured ? '<span class="c-ok">● Supabase configurado</span>' : '<span class="c-warn">⚠ Modo demo — Supabase no configurado</span>';
 }
@@ -13048,7 +13050,7 @@ function abrirAsignacionAnden(carrierId, patente) {
   }
 
   // Construir opciones de andenes libres
-  const docksLibres = STATE.docks.filter(d => d.estado === 'free');
+  const docksLibres = STATE.docks.filter(d => dockEstadoNormalizado(d.estado) === 'libre');
   if (!docksLibres.length) {
     notify('⛔ Sin andenes libres disponibles', 'error'); return;
   }
@@ -13135,8 +13137,8 @@ function renderConfigCD() {
 
   tbody.innerHTML = cds.map(function(cd) {
     const andenes = STATE.docks.filter(d => d.site_id === cd.codigo || (!d.site_id && cd.codigo === STATE.currentSite));
-    const libres  = andenes.filter(d => d.estado === 'free').length;
-    const ocupados= andenes.filter(d => d.estado === 'busy').length;
+    const libres  = andenes.filter(d => dockEstadoNormalizado(d.estado) === 'libre').length;
+    const ocupados= andenes.filter(d => dockEstadoNormalizado(d.estado) === 'ocupado').length;
     const slots   = STATE.playaSlots?.length || 72;
     const isActual = cd.codigo === STATE.currentSite;
     return '<tr style="' + (isActual ? 'background:var(--bg-hover);' : '') + '">' +
@@ -13189,7 +13191,7 @@ function renderAndenesCD(codigo) {
     return;
   }
   andenes.forEach(function(d) {
-    var stCls = d.estado==='free'?'b-ok':d.estado==='busy'?'b-warn':'b-err';
+    var stCls = dockEstadoNormalizado(d.estado)==='libre'?'b-ok':dockEstadoNormalizado(d.estado)==='ocupado'?'b-warn':'b-err';
     var tr = document.createElement('tr');
     var cells = [
       '<td class="c-bright fw">' + d.codigo + '</td>',
@@ -13344,11 +13346,28 @@ function abrirModalNuevoAnden() {
   document.body.appendChild(overlay);
 }
 
-function eliminarAndenCD(dockId) {
+async function eliminarAndenCD(dockId) {
   const dock = STATE.docks.find(d => d.id === dockId);
   if (!dock) return;
-  if (dock.estado === 'busy') { Audio.play('error'); notify('⛔ No se puede eliminar un andén ocupado', 'error'); return; }
-  if (!confirm('¿Eliminar andén ' + dock.codigo + '?')) return;
+  // Chequeo con estados YMS v2 normalizados: no eliminar andenes ocupados ni reservados
+  const norm = dockEstadoNormalizado(dock.estado);
+  if (norm === 'ocupado' || norm === 'reservado') {
+    Audio.play('error');
+    notify('⛔ No se puede eliminar un andén ' + norm.toUpperCase(), 'error');
+    return;
+  }
+  if (!confirm('¿Eliminar andén ' + dock.codigo + '? Esta acción es permanente.')) return;
+  // Borrado real en Supabase (si no es ID local semilla 'd...')
+  if (!STATE.usingSeed && sb && String(dockId).includes('-')) {
+    const { error } = await sb.from('docks').delete().eq('id', dockId);
+    if (error) {
+      console.error('[YMS] eliminarAndenCD error:', error);
+      Audio.play('error');
+      notify('⛔ No se pudo eliminar el andén: ' + (error.message || error.code || 'error de servidor'), 'error');
+      return;
+    }
+    await auditLog('dock', 'ANDÉN_ELIMINADO', 'Andén ' + dock.codigo + ' eliminado');
+  }
   STATE.docks = STATE.docks.filter(d => d.id !== dockId);
   Audio.play('warn');
   notify('⚠ Andén ' + dock.codigo + ' eliminado', 'warn');
@@ -13368,7 +13387,8 @@ function eliminarCD(codigo) {
   if (!confirm('¿ELIMINAR Centro de Distribución ' + (cd?.nombre||codigo) + '? Esta acción no se puede deshacer.')) return;
   const idx = SITES_DISPONIBLES.findIndex(s => s.codigo === codigo);
   if (idx >= 0) SITES_DISPONIBLES.splice(idx, 1);
-  STATE.docks = STATE.docks.filter(d => d.site_id !== codigo);
+  // Nota: los docks pertenecen a sites por UUID (site_id), no por código.
+  // Solo se quita el CD del selector local; los andenes del CD activo no se tocan.
   Audio.play('error');
   notify('CD ' + codigo + ' eliminado', 'warn');
   auditLog('config', 'CD_ELIMINADO', codigo);
@@ -13485,99 +13505,6 @@ const YMS_MOVIMIENTOS = {
     validar:function(){ return null; }
   }
 };
-
-function onTaskTipoChange() {
-  var tipo=document.getElementById('task-tipo').value;
-  var mov=YMS_MOVIMIENTOS[tipo];
-  var infoEl=document.getElementById('task-logica-info');
-  var truckSel=document.getElementById('task-truck');
-  var hintEl=document.getElementById('task-truck-hint');
-  var andWrap=document.getElementById('task-anden-dest-wrap');
-  var origenSel=document.getElementById('task-origen');
-  var destinoSel=document.getElementById('task-destino');
-  var slaEl=document.getElementById('task-sla');
-  var infoTruck=document.getElementById('task-truck-info');
-  if(!tipo||!mov){if(infoEl)infoEl.style.display='none';if(truckSel)truckSel.innerHTML='<option value="">— Primero seleccione el tipo —</option>';return;}
-  // Verificar disponibilidad específica
-  var extraInfo = '';
-  if(tipo === 'mover_anden') {
-    var andLibres = STATE.docks.filter(function(d){ return d.estado==='free'; });
-    if(andLibres.length === 0) {
-      extraInfo = '<br><span style="color:var(--c-err);font-weight:bold;">⛔ SIN ANDENES DISPONIBLES — la rampla irá al Turnomático automáticamente.</span>';
-    } else {
-      extraInfo = '<br><span style="color:var(--c-ok);">✓ ' + andLibres.length + ' andén(es) disponible(s): ' + andLibres.map(function(d){return d.codigo;}).join(', ') + '</span>';
-    }
-  }
-  if(tipo === 'retirar_anden' || tipo === 'anden_a_carros_vacios') {
-    var enAnden = STATE.visits.filter(function(v){ return v.zona_actual==='anden'&&v.estado!=='salida'; });
-    var docksOcupados = STATE.docks.filter(function(d){ return d.estado==='busy'; });
-    if(enAnden.length === 0 && docksOcupados.length === 0) {
-      extraInfo = '<br><span style="color:var(--c-err);font-weight:bold;">⛔ Sin carros confirmados en andén actualmente.</span>';
-    } else {
-      var total = enAnden.length || docksOcupados.length;
-      extraInfo = '<br><span style="color:var(--c-ok);">✓ ' + total + ' carro(s) confirmado(s) en andén disponible(s) para movimiento.</span>';
-    }
-  }
-  if(infoEl){infoEl.style.display='block';infoEl.innerHTML='<strong style="color:var(--c-info);">'+mov.label+'</strong><br>'+mov.info+extraInfo;}
-  if(origenSel)origenSel.value=mov.origen;
-  if(destinoSel)destinoSel.value=mov.destino;
-  if(slaEl)slaEl.value=mov.sla;
-  if(andWrap){
-    andWrap.style.display=tipo==='mover_anden'?'':'none';
-    if(tipo==='mover_anden'){
-      var andSel=document.getElementById('task-anden-dest');
-      andSel.innerHTML='<option value="">— Auto (primer libre) —</option>'+
-        STATE.docks.filter(function(d){return d.estado==='free';}).map(function(d){
-          return '<option value="'+d.id+'">'+d.codigo+' — '+d.tipo.toUpperCase()+'</option>';
-        }).join('');
-    }
-  }
-  if(truckSel){
-    var visitsValidas=STATE.visits.filter(mov.filtro);
-    var slotConCamion=STATE.playaSlots.filter(function(s){return s.ocupado&&s.patente;});
-    var opts=[];
-    if(tipo==='mover_anden'){
-      slotConCamion.forEach(function(s){
-        var carrier=STATE.carriers.find(function(x){return x.codigo===s.patente;});
-        opts.push('<option value="slot:'+s.id+':'+s.patente+'">'+s.patente+' — '+(carrier?carrier.nombre.split(' ').slice(-2).join(' '):'—')+' (F'+s.fila+'-'+String(s.col).padStart(2,'0')+')</option>');
-      });
-    }
-    visitsValidas.forEach(function(v){
-      opts.push('<option value="'+v.id+'">'+v.patente+' — '+(v.carrier_nombre||'—').split(' ').slice(-2).join(' ')+' ['+((v.zona_actual||'').replace(/_/g,' ').toUpperCase())+']</option>');
-    });
-    truckSel.innerHTML=(opts.length?'<option value="">— Seleccionar rampla —</option>':'<option value="">⚠ Sin ramplas válidas para este tipo</option>')+opts.join('');
-    if(hintEl)hintEl.textContent='('+opts.length+' disponibles)';
-  }
-  if(infoTruck)infoTruck.style.display='none';
-}
-
-function onTaskTruckChange(){
-  var tipo=document.getElementById('task-tipo').value;
-  var truckVal=document.getElementById('task-truck').value;
-  var infoTruck=document.getElementById('task-truck-info');
-  var mov=YMS_MOVIMIENTOS[tipo];
-  if(!truckVal||!infoTruck)return;
-  var html='';
-  if(truckVal.startsWith('slot:')){
-    var parts=truckVal.split(':');
-    var patente=parts[2]||'';
-    var slot=STATE.playaSlots.find(function(s){return s.id===parts[1];});
-    var carrier=STATE.carriers.find(function(x){return x.codigo===patente;});
-    html='<strong style="color:var(--tx-head);">'+patente+'</strong>'+(carrier?' — '+carrier.nombre+' · Ruta: '+(carrier.numero_ruta||'—'):'')+(slot?'<br>📍 F'+slot.fila+'-'+String(slot.col).padStart(2,'0'):'');
-  } else {
-    var visit=STATE.visits.find(function(v){return v.id===truckVal;});
-    if(visit){
-      var error=mov?mov.validar(visit):null;
-      if(error){html='<span style="color:var(--c-err);">'+error+'</span>';}
-      else{
-        var carrier2=STATE.carriers.find(function(x){return x.codigo===visit.patente;});
-        html='<strong style="color:var(--tx-head);">'+visit.patente+'</strong> — '+(visit.carrier_nombre||'—')+'<br>📍 Zona: <strong style="color:var(--c-warn);">'+(visit.zona_actual||'').replace(/_/g,' ').toUpperCase()+'</strong>'+(visit.dock_id?' · Andén: '+(STATE.docks.find(function(d){return d.id===visit.dock_id;})?.codigo||'—'):'')+(carrier2?' · Ruta: '+(carrier2.numero_ruta||'—'):'');
-      }
-    }
-  }
-  infoTruck.style.display='block';
-  infoTruck.innerHTML=html;
-}
 
 function buscarDatosCita(patente){
   if(!patente||patente.length<4)return;
@@ -14205,62 +14132,77 @@ function _colorAnden(norm) {
 }
 
 function _renderLayoutCDSvg() {
+  // YMS v2: mapa responsive HTML/CSS. Grid auto-fill: los tiles se reacomodan
+  // solos al agregar/quitar andenes o slots — nunca desbordan el contenedor.
   const cont = document.getElementById('layout-cd-container');
   if (!cont) return;
 
   const docks = STATE.docks;
-  const slotsPorFila = Math.min(12, Math.max(6, docks.length));
-  const filas = Math.ceil(docks.length / slotsPorFila) || 1;
-  const wAnd = 90, hAnd = 56, gap = 8, padX = 20, padY = 50;
-  const svgW = padX * 2 + slotsPorFila * (wAnd + gap);
-  const svgH = padY + filas * (hAnd + gap + 4) + 80; // +80 para playa
+  const slots = STATE.playaSlots || [];
+  const playaOcupados = slots.filter(s => s.ocupado).length;
 
-  let svgContent = '';
-
-  // Título y área de andenes
-  svgContent += `<text x="${padX}" y="28" fill="var(--tx-muted)" font-size="10" font-family="Consolas" font-weight="bold">▦ ANDENES — ${STATE.currentSite || 'CD'}</text>`;
-
-  docks.forEach((d, idx) => {
-    const col   = idx % slotsPorFila;
-    const fila  = Math.floor(idx / slotsPorFila);
-    const x = padX + col * (wAnd + gap);
-    const y = padY + fila * (hAnd + gap + 4);
+  // ── Tiles de andenes ──
+  const andHtml = docks.map((d, idx) => {
     const norm  = dockEstadoNormalizado(d.estado);
     const color = _colorAnden(norm);
-    const patente = d.patente_instalada || d.patente_reservada || '';
     const visit = STATE.visits.find(v => v.dock_id === d.id);
-    const dispPat = patente || (visit?.patente) || '';
-    // Tiempo ocupado
-    const elapsed = d.inicio_ocupacion
-      ? Math.round((Date.now() - new Date(d.inicio_ocupacion)) / 60000) : 0;
-    const tiempoStr = norm === 'ocupado' && elapsed ? elapsed + 'min' : '';
+    const dispPat = d.patente_instalada || d.patente_reservada || visit?.patente || '';
+    const elapsed = d.inicio_ocupacion ? Math.round((Date.now() - new Date(d.inicio_ocupacion)) / 60000) : 0;
+    const tiempoStr = norm === 'ocupado' && elapsed ? elapsed + '′' : '';
+    return `<div class="lcd-anden" onclick="selectDock(STATE.docks[${idx}])" title="${escHtml(d.codigo)} — ${norm.toUpperCase()}"
+      style="border-color:${color};background:${color}1c;">
+      <div style="font-weight:bold;font-size:10px;color:${color};">${escHtml(d.codigo)}</div>
+      <div style="font-size:9px;color:var(--tx-head);font-weight:bold;min-height:12px;">${escHtml(dispPat) || '&nbsp;'}</div>
+      <div style="font-size:8px;color:${color};">${norm.toUpperCase()}${tiempoStr ? ' · ' + tiempoStr : ''}</div>
+      <div class="lcd-anden-door" style="background:${color};"></div>
+    </div>`;
+  }).join('');
 
-    svgContent += `<g class="layout-anden-tile" onclick="selectDock(STATE.docks[${idx}])" title="${d.codigo} — ${norm.toUpperCase()}">`;
-    svgContent += `<rect x="${x}" y="${y}" width="${wAnd}" height="${hAnd}" fill="${color}22" stroke="${color}" stroke-width="2" rx="4"/>`;
-    svgContent += `<text x="${x+wAnd/2}" y="${y+14}" fill="${color}" font-size="9" font-family="Consolas" text-anchor="middle" font-weight="bold">${escHtml(d.codigo)}</text>`;
-    if (dispPat) {
-      svgContent += `<text x="${x+wAnd/2}" y="${y+28}" fill="var(--tx-head)" font-size="8" font-family="Consolas" text-anchor="middle" font-weight="bold">${escHtml(dispPat)}</text>`;
-    }
-    svgContent += `<text x="${x+wAnd/2}" y="${y+42}" fill="${color}" font-size="8" font-family="Consolas" text-anchor="middle">${norm.toUpperCase()}${tiempoStr ? ' · ' + tiempoStr : ''}</text>`;
-    svgContent += `</g>`;
-  });
+  // ── Tiles de playa (agrupados por fila para respetar la geometría del patio) ──
+  const filasMap = {};
+  slots.forEach(s => { (filasMap[s.fila || 1] = filasMap[s.fila || 1] || []).push(s); });
+  const filasKeys = Object.keys(filasMap).sort((a,b) => a - b);
+  const playaHtml = filasKeys.map(fk => {
+    const filaSlots = filasMap[fk].sort((a,b) => (a.col||0) - (b.col||0));
+    const tiles = filaSlots.map(s => {
+      const ocup = !!s.ocupado;
+      const dedic = !!s.dedicado || !!(STATE.slotsDedicados && STATE.slotsDedicados[s.id]);
+      const col = ocup ? (s.estado_v === 'EN_MOVIMIENTO_ANDEN' ? '#f59e0b' : 'var(--c-ok)') : (dedic ? '#6366f1' : 'var(--border-md)');
+      const pat = ocup && s.patente ? escHtml(s.patente) : '';
+      return `<div class="lcd-slot" title="Slot ${s.num}${pat ? ' — ' + pat : ' — libre'}"
+        onclick="showView('patio')"
+        style="border-color:${col};background:${ocup ? col + '30' : 'transparent'};">
+        <div style="font-size:7px;color:var(--tx-dim);">${s.num}</div>
+        <div style="font-size:8px;font-weight:bold;color:${ocup ? 'var(--tx-head)' : 'var(--tx-dim)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pat || '·'}</div>
+      </div>`;
+    }).join('');
+    return `<div class="lcd-playa-fila">${tiles}</div>`;
+  }).join('');
 
-  // Área de playa de estacionamiento (representación)
-  const playaY = padY + filas * (hAnd + gap + 4) + 20;
-  const playaOcupados = STATE.playaSlots.filter(s => s.ocupado).length;
-  const playaTotal    = STATE.playaSlots.length;
-  svgContent += `<text x="${padX}" y="${playaY - 4}" fill="var(--tx-muted)" font-size="10" font-family="Consolas" font-weight="bold">▣ PLAYA ESTACIONAMIENTO — ${playaOcupados}/${playaTotal} SLOTS</text>`;
-  svgContent += `<rect x="${padX}" y="${playaY}" width="${svgW - padX*2}" height="44" fill="var(--c-accent)11" stroke="var(--c-accent)" stroke-width="1" stroke-dasharray="6,3" rx="4"/>`;
-  // Mini slots representativos
-  const miniW = Math.max(4, Math.floor((svgW - padX*2 - 12) / Math.min(playaTotal, 72)));
-  STATE.playaSlots.slice(0, 72).forEach((s, i) => {
-    const sx = padX + 6 + i * (miniW + 1);
-    const sy = playaY + 10;
-    const col = s.ocupado ? 'var(--c-ok)' : 'var(--border-md)';
-    svgContent += `<rect x="${sx}" y="${sy}" width="${miniW}" height="24" fill="${col}44" stroke="${col}" stroke-width="0.5" rx="1"/>`;
-  });
-
-  cont.innerHTML = `<svg id="layout-cd-svg" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">${svgContent}</svg>`;
+  cont.innerHTML = `
+  <style>
+    .lcd-map { background:linear-gradient(180deg,#3d4450 0%,#333a45 100%);border:1px solid var(--border-md);border-radius:6px;padding:14px;position:relative; }
+    .lcd-map .lcd-verde { height:10px;border-radius:4px;background:repeating-linear-gradient(90deg,#2e7d46 0 18px,#256b3b 18px 36px);margin:8px 0; }
+    .lcd-sec-title { font-size:10px;font-weight:bold;color:var(--tx-muted);letter-spacing:1px;margin:6px 0 6px; }
+    .lcd-andenes-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px; }
+    .lcd-anden { position:relative;border:2px solid;border-radius:4px;padding:6px 4px 12px;text-align:center;cursor:pointer;min-width:0;transition:transform .1s; }
+    .lcd-anden:hover { transform:translateY(-2px); }
+    .lcd-anden-door { position:absolute;left:20%;right:20%;bottom:0;height:5px;border-radius:2px 2px 0 0;opacity:.85; }
+    .lcd-playa-wrap { border:1px dashed var(--c-accent);border-radius:4px;padding:8px;background:rgba(0,0,0,.12); }
+    .lcd-playa-fila { display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin-bottom:4px; }
+    .lcd-slot { border:1px solid;border-radius:3px;padding:2px 3px;cursor:pointer;min-width:0;text-align:center; }
+    .lcd-slot:hover { filter:brightness(1.35); }
+    .lcd-via { height:22px;margin:8px 0;border-radius:3px;background:repeating-linear-gradient(90deg,transparent 0 26px,rgba(255,255,255,.35) 26px 44px);border-top:2px solid rgba(255,255,255,.18);border-bottom:2px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.45);font-size:9px;letter-spacing:2px; }
+  </style>
+  <div class="lcd-map">
+    <div class="lcd-sec-title">▦ ANDENES — ${escHtml(STATE.currentSite || 'CD')} · ${docks.length} POSICIONES</div>
+    <div class="lcd-andenes-grid">${andHtml || '<div style="color:var(--tx-dim);font-size:10px;padding:12px;">Sin andenes configurados</div>'}</div>
+    <div class="lcd-via">← CIRCULACIÓN →</div>
+    <div class="lcd-sec-title">▣ PLAYA ESTACIONAMIENTO — ${playaOcupados}/${slots.length} SLOTS OCUPADOS</div>
+    <div class="lcd-playa-wrap">${playaHtml || '<div style="color:var(--tx-dim);font-size:10px;padding:8px;">Sin slots configurados</div>'}</div>
+    <div class="lcd-verde"></div>
+    <div style="text-align:center;font-size:9px;color:var(--tx-dim);letter-spacing:1px;">▲ ACCESO PRINCIPAL — CONTROL Y PORTERÍA</div>
+  </div>`;
 }
 
 function _renderLayoutAndenTbl() {
@@ -14373,7 +14315,7 @@ function onTaskTipoChange() {
   if(!tipo||!mov){if(infoEl)infoEl.style.display='none';if(truckSel)truckSel.innerHTML='<option value="">— Primero seleccione el tipo —</option>';return;}
   var extraInfo='';
   if(tipo==='mover_anden'){
-    var andLibres=(STATE.docks||[]).filter(function(d){return d.estado==='free';});
+    var andLibres=(STATE.docks||[]).filter(function(d){return dockEstadoNormalizado(d.estado)==='libre';});
     var slots=ymsGetMovPatioSlots();
     extraInfo='<br><span style="color:var(--c-info);">Patentes disponibles desde estacionamientos dedicados: '+slots.length+'</span>';
     if(andLibres.length===0) extraInfo+='<br><span style="color:var(--c-warn);font-weight:bold;">⚠ Sin andén libre: el movimiento quedará en Turnomático y se ofertará a Patio cuando se libere un andén.</span>';
@@ -14381,7 +14323,7 @@ function onTaskTipoChange() {
   }
   if(tipo==='retirar_anden'||tipo==='anden_a_carros_vacios'){
     var enAnden=(STATE.visits||[]).filter(function(v){return v.zona_actual==='anden'&&v.estado!=='salida';});
-    var docksOcupados=(STATE.docks||[]).filter(function(d){return d.estado==='busy';});
+    var docksOcupados=(STATE.docks||[]).filter(function(d){return dockEstadoNormalizado(d.estado)==='ocupado';});
     if(enAnden.length===0&&docksOcupados.length===0){
       extraInfo='<br><span style="color:var(--c-err);font-weight:bold;">⛔ Sin carros confirmados en andén actualmente.</span>';
     } else {
@@ -14400,7 +14342,7 @@ function onTaskTipoChange() {
     if(tipo==='mover_anden'){
       var andSel=document.getElementById('task-anden-dest');
       andSel.innerHTML='<option value="">— Auto (primer libre) —</option>'+
-        (STATE.docks||[]).filter(function(d){return d.estado==='free';}).map(function(d){
+        (STATE.docks||[]).filter(function(d){return dockEstadoNormalizado(d.estado)==='libre';}).map(function(d){
           return '<option value="'+d.id+'">'+d.codigo+' — '+String(d.tipo||'').toUpperCase()+'</option>';
         }).join('');
     }

@@ -8387,13 +8387,21 @@ async function crearRetiroAndenInmediato(dockId, destino) {
 
   if (!STATE.usingSeed && sb) {
     try {
-      await sb.from('yard_tasks').insert({
+      const { data, error } = await sb.from('yard_tasks').insert({
         tipo, patente, zona_origen: 'anden', zona_destino: destino,
         prioridad: 'normal', sla_minutos: 20, estado: 'ofertada',
         notas: null, creado_por: STATE.user?.id,
         dock_id: dock.id,
-      });
-    } catch(e) { console.warn('crearRetiroAndenInmediato:', e); }
+      }).select().single();
+      if (error) throw error;
+      if (data) Object.assign(newTask, data, { dock_id: dock.id });
+    } catch(e) {
+      console.warn('crearRetiroAndenInmediato:', e);
+      notify('⛔ No se pudo registrar la tarea en la nube: ' + (e.message || 'error de servidor'), 'error');
+      const ix = STATE.tasks.indexOf(newTask); if (ix !== -1) STATE.tasks.splice(ix, 1);
+      renderTareas();
+      return;
+    }
   }
 
   Audio.play('new_task');
@@ -8431,12 +8439,20 @@ async function confirmarRetiroAnden() {
 
   if (!STATE.usingSeed && sb) {
     try {
-      await sb.from('yard_tasks').insert({
+      const { data, error } = await sb.from('yard_tasks').insert({
         tipo, patente, zona_origen: 'anden', zona_destino: destino,
         prioridad: 'normal', sla_minutos: 20, estado: 'ofertada',
         notas: notas || null, creado_por: STATE.user?.id, dock_id: dock.id,
-      });
-    } catch(e) { console.warn('confirmarRetiroAnden insert:', e); }
+      }).select().single();
+      if (error) throw error;
+      if (data) Object.assign(newTask, data, { dock_id: dock.id });
+    } catch(e) {
+      console.warn('confirmarRetiroAnden insert:', e);
+      notify('⛔ No se pudo registrar la tarea en la nube: ' + (e.message || 'error de servidor'), 'error');
+      const ix = STATE.tasks.indexOf(newTask); if (ix !== -1) STATE.tasks.splice(ix, 1);
+      renderTareas();
+      return;
+    }
   }
 
   closeModal('modal-mover-anden');
@@ -9091,6 +9107,8 @@ async function llamarTicketCompatible(ticketId) {
 
   if (STATE.usingSeed) {
     t.estado = 'llamado'; t.dock_id = dock.id; t.hora_llamado = new Date().toISOString();
+    { const yaEn = ymsPatenteYaAsignada(t.patente, { ambito: 'dock', excluirDockId: dock.id });
+      if (yaEn) { Audio.play('error'); notify('⛔ La patente ' + (t.patente||'') + ' ya está asignada a ' + yaEn + ' — resuelva esa asignación antes de reservar otro andén', 'error', 6000); return; } }
     dock.estado = 'reservado'; dock.patente_reservada = t.patente; dock.truck_id = t.visit_id; dock.hora_reserva = new Date().toISOString();
     ymsRegistrarEventoAnden(dock, 'RESERVADO', t.patente || '—', STATE.profile?.nombre || 'sistema', 'Llamado desde Turnomático');
   } else {
@@ -9165,9 +9183,16 @@ function openNewTask() {
 async function completarTarea(taskId) {
   const t = STATE.tasks.find(x => x.id === taskId);
   if (!t) return;
-  if (STATE.usingSeed) t.estado = 'completada';
-  else {
-    await sb.from('yard_tasks').update({ estado: 'completada', hora_fin: new Date().toISOString() }).eq('id', taskId);
+  t.estado = 'completada';
+  t.hora_fin = new Date().toISOString();
+  if (!STATE.usingSeed) {
+    const idReal = await ymsResolverTaskUUID(t);
+    if (idReal) {
+      const { error } = await sb.from('yard_tasks').update({ estado: 'completada', hora_fin: t.hora_fin }).eq('id', idReal);
+      if (error) { notify('⛔ La nube rechazó el cierre: ' + error.message, 'error'); }
+    } else {
+      console.warn('completarTarea: tarea sin correspondencia en Supabase, cerrada localmente:', taskId);
+    }
     await auditLog('task', 'TAREA_COMPLETADA', `Tarea ${t.tipo?.replace(/_/g,' ')} completada`);
   }
   notify('Tarea completada', 'ok');
@@ -9178,8 +9203,14 @@ async function completarTarea(taskId) {
 async function cancelarTarea(taskId) {
   const t = STATE.tasks.find(x => x.id === taskId);
   if (!t) return;
-  if (STATE.usingSeed) t.estado = 'cancelada';
-  else await sb.from('yard_tasks').update({ estado: 'cancelada' }).eq('id', taskId);
+  t.estado = 'cancelada';
+  if (!STATE.usingSeed) {
+    const idReal = await ymsResolverTaskUUID(t);
+    if (idReal) {
+      const { error } = await sb.from('yard_tasks').update({ estado: 'cancelada' }).eq('id', idReal);
+      if (error) notify('⛔ La nube rechazó la cancelación: ' + error.message, 'error');
+    }
+  }
   notify('Tarea cancelada', 'warn');
   renderTareas();
 }
@@ -9229,10 +9260,13 @@ async function aceptarTarea() {
 
   if (!STATE.usingSeed) {
     try {
-      await sb.from('yard_tasks').update({
-        estado: 'en_ejecucion', operador_id: STATE.user?.id,
-        hora_aceptacion: new Date().toISOString(),
-      }).eq('id', task.id);
+      const idReal = await ymsResolverTaskUUID(tLocal || task);
+      if (idReal) {
+        await sb.from('yard_tasks').update({
+          estado: 'en_ejecucion', operador_id: STATE.user?.id,
+          hora_aceptacion: new Date().toISOString(),
+        }).eq('id', idReal);
+      }
     } catch(e) { console.warn('aceptarTarea update:', e.message); }
   }
 
@@ -9260,7 +9294,7 @@ async function rechazarTarea() {
     await sb.from('yard_tasks').update({
       estado: 'ofertada',
       operador_id: null,
-    }).eq('id', task.id);
+    }).eq('id', (await ymsResolverTaskUUID(task)) || task.id);
   } else {
     const t = STATE.tasks.find(x => x.id === task.id);
     if (t) { t.estado = 'ofertada'; t.operador_id = null; t.operador_nombre = null; }
@@ -10070,6 +10104,15 @@ function saveCarro() {
     notify('⛔ La cantidad de pallets debe estar entre 1 y 33', 'error'); return;
   }
   
+  // REGLA YMS: una patente = un solo slot
+  if (slot) {
+    const yaEn = ymsPatenteYaAsignada(pat, { ambito: 'slot', excluirSlotId: slot });
+    if (yaEn) {
+      Audio.play('error');
+      notify('⛔ La patente ' + pat + ' ya está ubicada en ' + yaEn + ' — libere esa ubicación antes de asignar otra', 'error', 6000);
+      return;
+    }
+  }
   STATE.carros.push({ patente:pat, conductor:cond, ruta, pallets:pall, vuelta:vuelt, slot, obs, prioridad:prio, anden_destino:andDest, hora: new Date().toISOString(), estado:'esperando_planificacion' });
   // Marcar slot ocupado
   if (slot) {
@@ -10353,7 +10396,7 @@ function uberAccept() {
     Audio.play('accepted');
     auditLog('task', 'TAREA_ACEPTADA', `${task.tipo} — ${task.patente} — por ${STATE.profile?.nombre}`);
     if (!STATE.usingSeed) {
-      sb.from('yard_tasks').update({ estado:'en_ejecucion', operador_id: STATE.user?.id, hora_aceptacion: new Date().toISOString() }).eq('id', task.id).then(() => loadTasks());
+      ymsResolverTaskUUID(task).then(function(idReal){ if(!idReal) return loadTasks(); return sb.from('yard_tasks').update({ estado:'en_ejecucion', operador_id: STATE.user?.id, hora_aceptacion: new Date().toISOString() }).eq('id', idReal).then(function(){ loadTasks(); }); });
     }
     if (STATE.currentView === 'tareas') renderTareas();
   }
@@ -10918,10 +10961,13 @@ async function aceptarTareaById(taskId) {
     t.operador_id = STATE.profile?.id;
     t.hora_aceptacion = new Date().toISOString();
     if (!STATE.usingSeed && sb) {
-      await sb.from('yard_tasks').update({
-        estado: 'en_ejecucion', operador_id: STATE.user?.id,
-        hora_aceptacion: new Date().toISOString(),
-      }).eq('id', taskId);
+      const idReal = await ymsResolverTaskUUID(t);
+      if (idReal) {
+        await sb.from('yard_tasks').update({
+          estado: 'en_ejecucion', operador_id: STATE.user?.id,
+          hora_aceptacion: new Date().toISOString(),
+        }).eq('id', idReal);
+      }
     }
     Audio.play('ok');
     notify('✓ Tarea aceptada — ' + (t.tipo||'').replace(/_/g,' ').toUpperCase() + (t.patente ? ' · ' + t.patente : ''), 'ok');
@@ -11232,6 +11278,8 @@ async function asignarAndenDesdeEspera(visitId, dockId) {
   if (!dockEstaLibre(dock)) { notify('⛔ El andén ya no está libre (estado: ' + dock.estado + ')', 'warn'); return; }
   const ahora = new Date().toISOString();
   // Asignación desde espera = reservado primero (Patio deberá confirmar instalación)
+  { const yaEn = ymsPatenteYaAsignada(visit.patente, { ambito: 'dock', excluirDockId: dockId });
+    if (yaEn) { Audio.play('error'); notify('⛔ La patente ' + visit.patente + ' ya está asignada a ' + yaEn + ' — una patente solo puede tener un andén', 'error', 6000); return; } }
   dock.estado = 'reservado'; dock.patente_reservada = visit.patente; dock.truck_id = visitId; dock.hora_reserva = ahora;
   visit.zona_actual = 'anden'; visit.dock_id = dockId; visit.estado = 'en_anden';
   ymsRegistrarEventoAnden(dock, 'RESERVADO', visit.patente, STATE.profile?.nombre || 'admin', 'Asignación desde cola de espera');
@@ -11261,12 +11309,16 @@ async function asignarManual() {
   const visit = STATE.visits.find(v => v.id === visitId);
   if (!dock || !visit) return;
   if (STATE.usingSeed) {
+    { const yaEn = ymsPatenteYaAsignada(visit.patente, { ambito: 'dock', excluirDockId: dock.id });
+      if (yaEn) { Audio.play('error'); notify('⛔ La patente ' + visit.patente + ' ya está asignada a ' + yaEn + ' — una patente solo puede tener un andén', 'error', 6000); return; } }
     dock.estado = 'reservado'; dock.patente_reservada = visit.patente; dock.truck_id = visitId; dock.hora_reserva = new Date().toISOString();
     visit.zona_actual = 'anden'; visit.dock_id = dockId; visit.estado = 'en_anden';
     ymsRegistrarEventoAnden(dock, 'RESERVADO', visit.patente, STATE.profile?.nombre || 'admin', 'Asignación manual');
     STATE.auditLog.unshift({ id:'a'+Date.now(), categoria:'dock', evento:'ASIGNACION_MANUAL',
       detalle:`${visit.patente} → Andén ${dock.codigo} RESERVADO`, user_nombre: STATE.profile?.nombre, created_at: new Date().toISOString() });
   } else {
+    { const yaEn = ymsPatenteYaAsignada(visit.patente, { ambito: 'dock', excluirDockId: dock.id });
+      if (yaEn) { Audio.play('error'); notify('⛔ La patente ' + visit.patente + ' ya está asignada a ' + yaEn + ' — una patente solo puede tener un andén', 'error', 6000); return; } }
     dock.estado = 'reservado'; dock.patente_reservada = visit.patente; dock.truck_id = visitId; dock.hora_reserva = new Date().toISOString();
     visit.zona_actual = 'anden'; visit.dock_id = dockId; visit.estado = 'en_anden';
     ymsRegistrarEventoAnden(dock, 'RESERVADO', visit.patente, STATE.profile?.nombre || 'admin', 'Asignación manual');
@@ -12166,7 +12218,7 @@ async function confirmarChecklistTarea() {
 
   if (!STATE.usingSeed && sb) {
     try {
-      await sb.from('yard_tasks').update({ estado: 'checklist_ok', notas: t.notas }).eq('id', _checklistTaskId);
+      await sb.from('yard_tasks').update({ estado: 'checklist_ok', notas: t.notas }).eq('id', (await ymsResolverTaskUUID(t)) || _checklistTaskId);
     } catch(e) { console.warn('update checklist_ok:', e); }
   }
 
@@ -12320,9 +12372,15 @@ async function confirmarPosturaAnden() {
   t.notas    = (t.notas ? t.notas + ' | ' : '') + notaPostura;
   if (!STATE.usingSeed && sb) {
     try {
-      await sb.from('yard_tasks').update({
-        estado: 'completada', hora_fin: t.hora_fin, notas: t.notas,
-      }).eq('id', taskId);
+      const idReal = await ymsResolverTaskUUID(t);
+      if (idReal) {
+        const { error } = await sb.from('yard_tasks').update({
+          estado: 'completada', hora_fin: t.hora_fin, notas: t.notas,
+        }).eq('id', idReal);
+        if (error) console.warn('update task postura completada:', error.message);
+      } else {
+        console.warn('Tarea con id local sin correspondencia en Supabase — cerrada solo localmente:', t.id);
+      }
     } catch(e) { console.warn('update task postura completada:', e); }
   }
 
@@ -12330,44 +12388,12 @@ async function confirmarPosturaAnden() {
   await auditLog('task', 'POSTURA_ANDÉN_CONFIRMADA',
     (t.patente||'—') + ' → Andén ' + dock.codigo + (obs ? ' · ' + obs : ''));
 
-  // ── CREAR AUTOMÁTICAMENTE la siguiente tarea: mover a carros cargados ──
-  const nuevaTareaCarroCargado = {
-    id: 't' + Date.now(),
-    tipo: 'anden_a_carros_cargados',
-    prioridad: t.prioridad || 'normal',
-    zona_origen: 'anden',
-    zona_destino: 'carros_cargados',
-    patente: t.patente || '',
-    sla_minutos: t.sla_minutos || 20,
-    estado: 'ofertada',
-    notas: 'Tarea generada automáticamente después de postura en andén ' + dock.codigo,
-    hora_creacion: new Date().toISOString(),
-    operador_nombre: null,
-    dock_id: andenId
-  };
-  STATE.tasks.push(nuevaTareaCarroCargado);
-  if (!STATE.usingSeed && sb) {
-    try {
-      const { data, error } = await sb.from('yard_tasks').insert({
-        tipo: nuevaTareaCarroCargado.tipo,
-        prioridad: nuevaTareaCarroCargado.prioridad,
-        zona_origen: nuevaTareaCarroCargado.zona_origen,
-        zona_destino: nuevaTareaCarroCargado.zona_destino,
-        visit_id: visit?.id || null,
-        patente: nuevaTareaCarroCargado.patente,
-        sla_minutos: nuevaTareaCarroCargado.sla_minutos,
-        estado: 'ofertada',
-        notas: nuevaTareaCarroCargado.notas,
-        creado_por: STATE.user?.id
-      }).select().single();
-      if (!error && data) Object.assign(nuevaTareaCarroCargado, data);
-    } catch(e) { console.warn('crear tarea carro cargado:', e); }
-  }
-  await auditLog('task', 'TAREA_CARRO_CARGADO_CREADA',
-    (t.patente||'—') + ' — Mover de andén ' + dock.codigo + ' a carros cargados');
+  // REGLA YMS: el retiro del andén (hacia carros cargados o estacionamiento) NUNCA se
+  // genera automáticamente — debe crearse siempre como tarea explícita por el rol
+  // responsable (botón "Retirar" del andén o menú de tareas) cuando la carga termine.
 
   Audio.play('ok');
-  notify('✅ Postura confirmada — ' + (t.patente||'') + ' en andén ' + dock.codigo + ' • ⏭ Siguiente tarea: trasladar a carros cargados', 'ok', 5000);
+  notify('✅ Postura confirmada — ' + (t.patente||'') + ' en andén ' + dock.codigo + ' • Al terminar la carga, genere la tarea de retiro desde el andén', 'ok', 5000);
   closeModal('modal-postura-anden');
   renderTareas(); renderAndenes(); renderDashboard();
 }
@@ -12415,7 +12441,7 @@ async function confirmarCancelacionPostura() {
     t.hora_fin = new Date().toISOString();
     t.notas = (t.notas ? t.notas + ' | ' : '') + 'Cancelado en postura: ' + motivo.replace(/_/g,' ') + (obs ? ' · ' + obs : '');
     if (!STATE.usingSeed && sb) {
-      try { await sb.from('yard_tasks').update({ estado: 'cancelada', hora_fin: t.hora_fin, notas: t.notas }).eq('id', taskId); } catch(e) {}
+      try { const idReal = await ymsResolverTaskUUID(t); if (idReal) await sb.from('yard_tasks').update({ estado: 'cancelada', hora_fin: t.hora_fin, notas: t.notas }).eq('id', idReal); } catch(e) {}
     }
     // Liberar andén si estaba reservado
     if (t.dock_id) {
@@ -12485,7 +12511,7 @@ async function guardarEdicionTarea() {
   if (!STATE.usingSeed && sb) {
     try {
       await sb.from('yard_tasks').update({ tipo, prioridad: prio, zona_origen: origen,
-        zona_destino: destino, sla_minutos: sla, notas, operador_id: opId || null }).eq('id', taskId);
+        zona_destino: destino, sla_minutos: sla, notas, operador_id: opId || null }).eq('id', (await ymsResolverTaskUUID(t)) || taskId);
     } catch(e) { console.warn(e); }
   }
   await auditLog('task', 'TAREA_EDITADA', tipo.replace(/_/g,' ') + ' · ' + prio + (opUser ? ' → ' + opUser.nombre : ''));
@@ -12512,7 +12538,7 @@ async function desasignarTarea(taskId) {
   if (!t) return;
   t.operador_id = null; t.operador_nombre = null; t.estado = 'pendiente';
   if (!STATE.usingSeed && sb) {
-    try { await sb.from('yard_tasks').update({ operador_id: null, estado: 'pendiente' }).eq('id', taskId); } catch(e) {}
+    try { const idReal = await ymsResolverTaskUUID(t); if (idReal) await sb.from('yard_tasks').update({ operador_id: null, estado: 'pendiente' }).eq('id', idReal); } catch(e) {}
   }
   Audio.play('warn');
   notify('⚠ Operador desasignado — tarea vuelve a pendiente', 'warn');
@@ -12580,11 +12606,12 @@ async function registrarRetiroAnden(taskId) {
     t.hora_aceptacion = new Date().toISOString();
     if (!STATE.usingSeed && sb) {
       try {
-        await sb.from('yard_tasks').update({
+        const idReal = await ymsResolverTaskUUID(t);
+        if (idReal) await sb.from('yard_tasks').update({
           estado: 'en_ejecucion',
           operador_id: STATE.user?.id,
           hora_aceptacion: t.hora_aceptacion,
-        }).eq('id', taskId);
+        }).eq('id', idReal);
       } catch(e) { console.warn('auto-accept task:', e.message); }
     }
     await auditLog('task', 'TAREA_TOMADA_SUPERVISOR',
@@ -12692,6 +12719,8 @@ async function confirmarCarroCargado() {
   if (slotId) {
     const slot = STATE.playaSlots.find(s => s.id === slotId);
     if (slot) {
+      // REGLA YMS: una patente = un solo slot. Liberar el slot de origen automáticamente.
+      ymsLiberarOtrosSlots(t.patente, slotId);
       slot.ocupado = true; slot.patente = t.patente;
       slot.ruta = carrier?.numero_ruta || '—'; slot.nombre = carrier?.nombre || '—';
       slot.playa_tipo = 'carros_cargados';
@@ -12747,7 +12776,11 @@ async function confirmarCarroCargado() {
   t.estado = 'completada'; t.hora_fin = new Date().toISOString();
   t.notas = (t.notas ? t.notas + ' | ' : '') + 'Sello: ' + sello + ' · Pallets: ' + pallets;
   if (!STATE.usingSeed && sb) {
-    try { await sb.from('yard_tasks').update({ estado: 'completada', hora_fin: t.hora_fin, notas: t.notas }).eq('id', taskId); } catch(e) {}
+    try {
+      const idReal = await ymsResolverTaskUUID(t);
+      if (idReal) await sb.from('yard_tasks').update({ estado: 'completada', hora_fin: t.hora_fin, notas: t.notas }).eq('id', idReal);
+      else console.warn('confirmarCarroCargado: tarea sin UUID en Supabase, cerrada localmente:', t.id);
+    } catch(e) { console.warn('confirmarCarroCargado update:', e); }
   }
 
   await auditLog('task', 'CARRO_CARGADO_REGISTRADO',
@@ -12870,7 +12903,13 @@ function configurarSlot(slotId) {
     const pat = prompt('Ingrese patente o ruta dedicada al slot F' + slot.fila + '-' + String(slot.col).padStart(2,'0') + ':');
     if (!pat) return;
     const patUpper = pat.trim().toUpperCase();
-    // Validar que no exista otra dedicación a la misma patente en otro slot
+    // Validar que no exista otra dedicación a la misma patente en otro slot (cubre slotsDedicados y cfg_patente)
+    const yaEnHelper = ymsPatenteYaAsignada(patUpper, { ambito: 'dedicado', excluirSlotId: slotId });
+    if (yaEnHelper) {
+      Audio.play('error');
+      notify('⛔ La patente ' + patUpper + ' ya tiene estacionamiento fijo en ' + yaEnHelper + ' — una patente solo puede tener un slot dedicado', 'error', 6000);
+      return;
+    }
     const yaAsignado = Object.entries(STATE.slotsDedicados).find(function(entry) {
       return entry[0] !== slotId && entry[1]?.patente === patUpper;
     });
@@ -13420,7 +13459,7 @@ function configurarEstacionamientos() {
 }
 
 
-function solicitarMovimientoCarro(idx) {
+async function solicitarMovimientoCarro(idx) {
   const carro = STATE.carros[idx];
   if (!carro) return;
   const slot = carro.slot ? STATE.playaSlots.find(s => s.id === carro.slot) : null;
@@ -13445,11 +13484,18 @@ function solicitarMovimientoCarro(idx) {
   carro.estado = 'en_movimiento';
 
   if (!STATE.usingSeed && sb) {
-    sb.from('yard_tasks').insert({
-      tipo:'mover_anden', patente:carro.patente, zona_origen:'playa', zona_destino:'anden',
-      prioridad:carro.prioridad||'normal', sla_minutos:15, estado:'ofertada',
-      notas:newTask.notas, creado_por:STATE.user?.id,
-    }).then(function(){});
+    try {
+      const { data, error } = await sb.from('yard_tasks').insert({
+        tipo:'mover_anden', patente:carro.patente, zona_origen:'playa', zona_destino:'anden',
+        prioridad:carro.prioridad||'normal', sla_minutos:15, estado:'ofertada',
+        notas:newTask.notas, creado_por:STATE.user?.id,
+      }).select().single();
+      if (error) throw error;
+      if (data) Object.assign(newTask, data);
+    } catch(e) {
+      console.warn('solicitarMovimiento insert:', e);
+      notify('⛔ No se pudo registrar el movimiento en la nube: ' + (e.message || 'error de servidor'), 'error');
+    }
   }
 
   Audio.play('new_task');
@@ -13565,6 +13611,7 @@ function sincronizarSlotsConVisitas() {
       });
       if (slotLibre) {
         const carrier = STATE.carriers.find(function(x) { return x.codigo === v.patente; });
+        ymsLiberarOtrosSlots(v.patente, slotLibre.id); // REGLA YMS: una patente = un solo slot
         slotLibre.ocupado = true; slotLibre.patente = v.patente;
         slotLibre.nombre = carrier ? carrier.nombre : null;
         slotLibre.ruta = carrier ? carrier.numero_ruta : null;
@@ -13838,6 +13885,10 @@ function guardarNuevoSlot() {
     msgEl.textContent = '⛔ Ya existe un slot con ese código'; return;
   }
   if (tipo === 'dedicado' && !patente) { msgEl.textContent = '⛔ Seleccione patente para slot dedicado'; return; }
+  if (tipo === 'dedicado' && patente) {
+    const yaEn = ymsPatenteYaAsignada(patente, { ambito: 'dedicado' });
+    if (yaEn) { msgEl.textContent = '⛔ La patente ' + String(patente).toUpperCase() + ' ya tiene estacionamiento fijo en ' + yaEn + ' — una patente solo puede tener un slot dedicado'; Audio.play('error'); return; }
+  }
   if (!permitidas.length) permitidas = ['todas'];
 
   var num  = STATE.playaSlots.length + 1;
@@ -13878,6 +13929,13 @@ function guardarConfigSlot() {
   if (tipo === 'dedicado' && !patente) {
     document.getElementById('cfg-slot-msg').textContent = '⛔ Seleccione la patente para slot dedicado';
     Audio.play('error'); return;
+  }
+  if (tipo === 'dedicado' && patente) {
+    const yaEn = ymsPatenteYaAsignada(patente, { ambito: 'dedicado', excluirSlotId: slot.id });
+    if (yaEn) {
+      document.getElementById('cfg-slot-msg').textContent = '⛔ La patente ' + String(patente).toUpperCase() + ' ya tiene estacionamiento fijo en ' + yaEn + ' — una patente solo puede tener un slot dedicado';
+      Audio.play('error'); return;
+    }
   }
   slot.cfg_tipo = tipo;
   slot.cfg_motivo = motivo;
@@ -13931,6 +13989,73 @@ function clickSlotAdmin(idx) {
 function ymsSlotLabel(slot) {
   if (!slot) return '—';
   return 'Est. F' + slot.fila + '-' + String(slot.col).padStart(2,'0') + ' / Slot ' + slot.num;
+}
+
+// ═══ REGLA YMS: una patente = una sola ubicación ═══
+// ambito 'dedicado': la patente no puede estar dedicada a otro slot
+// ambito 'slot'    : la patente no puede estar ocupando otro slot
+// ambito 'dock'    : la patente no puede estar reservada/instalada en otro andén
+function ymsPatenteYaAsignada(patente, opts) {
+  const pat = String(patente || '').trim().toUpperCase();
+  if (!pat) return null;
+  const exS = opts?.excluirSlotId || null;
+  const exD = opts?.excluirDockId || null;
+  const ambito = opts?.ambito || 'slot';
+  if (ambito === 'dedicado' || ambito === 'slot') {
+    const dedic = (STATE.playaSlots || []).find(function(s) {
+      return s.id !== exS && String(s.cfg_patente || '').trim().toUpperCase() === pat;
+    });
+    if (dedic) return 'slot dedicado F' + dedic.fila + '-' + String(dedic.col).padStart(2,'0');
+    const dd = Object.keys(STATE.slotsDedicados || {}).find(function(sid) {
+      return sid !== exS && String(STATE.slotsDedicados[sid]?.patente || '').trim().toUpperCase() === pat;
+    });
+    if (dd) return 'slot dedicado ' + dd;
+  }
+  if (ambito === 'slot') {
+    const occ = (STATE.playaSlots || []).find(function(s) {
+      return s.id !== exS && s.ocupado && String(s.patente || '').trim().toUpperCase() === pat;
+    });
+    if (occ) return 'slot F' + occ.fila + '-' + String(occ.col).padStart(2,'0');
+  }
+  if (ambito === 'dock') {
+    const dk = (STATE.docks || []).find(function(d) {
+      return d.id !== exD && (
+        String(d.patente_reservada || '').trim().toUpperCase() === pat ||
+        String(d.patente_instalada || '').trim().toUpperCase() === pat
+      );
+    });
+    if (dk) return 'andén ' + dk.codigo;
+  }
+  return null;
+}
+
+// Libera cualquier OTRO slot ocupado por la misma patente (repara la cadena del flujo
+// cuando un camión se instala en un destino: su origen queda libre automáticamente).
+function ymsLiberarOtrosSlots(patente, slotIdDestino) {
+  const pat = String(patente || '').trim().toUpperCase();
+  if (!pat) return;
+  (STATE.playaSlots || []).forEach(function(s) {
+    if (s.id !== slotIdDestino && s.ocupado && String(s.patente || '').trim().toUpperCase() === pat) {
+      s.ocupado = false; s.patente = null; s.nombre = null; s.ruta = null; s.tipo_v = null; s.estado_v = '';
+    }
+  });
+}
+
+// Si una tarea quedó con id local ('t169...'), resolver su UUID real en Supabase
+// buscando la tarea activa equivalente (misma patente/tipo). Devuelve el id usable o null.
+async function ymsResolverTaskUUID(t) {
+  if (!t) return null;
+  if (String(t.id).includes('-')) return t.id; // ya es UUID
+  if (STATE.usingSeed || !sb) return null;
+  try {
+    const { data } = await sb.from('yard_tasks').select('id')
+      .eq('patente', t.patente || '')
+      .eq('tipo', t.tipo || '')
+      .in('estado', ['ofertada','pendiente','en_ejecucion','en_proceso'])
+      .order('hora_creacion', { ascending: false }).limit(1);
+    if (data && data.length) { t.id = data[0].id; return t.id; }
+  } catch(e) { console.warn('ymsResolverTaskUUID:', e.message); }
+  return null;
 }
 
 function ymsSlotPatente(slot) {
@@ -13994,6 +14119,15 @@ function ymsQueuePatioMove(patente, slot, prio, visitId, notas) {
 
 async function ymsCrearTareaPatioDesdeSlot(slot, dock, prio, sla, notas, visitId, queueTicket) {
   const patente = ymsSlotPatente(slot);
+  // REGLA YMS: una patente = un solo andén (reservado o instalado)
+  if (dock) {
+    const yaEn = ymsPatenteYaAsignada(patente, { ambito: 'dock', excluirDockId: dock.id });
+    if (yaEn) {
+      Audio.play('error');
+      notify('⛔ La patente ' + patente + ' ya está asignada a ' + yaEn + ' — una patente solo puede tener un andén a la vez', 'error', 6000);
+      return null;
+    }
+  }
   const newTask = {
     id: 't' + Date.now(), tipo: 'mover_anden', prioridad: prio || 'normal',
     zona_origen: 'playa', zona_destino: 'anden', patente: patente,
@@ -14523,7 +14657,7 @@ async function crearTarea() {
       setTimeout(function(){ closeModal('modal-task'); if(btn)btn.disabled=false; }, 1500);
     } else {
       // Usar safeWrite para manejar desconexiones sin perder datos
-      await safeWrite(
+      const savedTask = await safeWrite(
         async () => {
           const { data, error } = await sb.from('yard_tasks').insert({
             tipo, prioridad:prio, zona_origen:origen, zona_destino:destino,
@@ -14538,6 +14672,7 @@ async function crearTarea() {
         // Rollback: remover tarea si falla
         () => { const idx = STATE.tasks.indexOf(newTask); if (idx !== -1) STATE.tasks.splice(idx, 1); }
       );
+      if (savedTask) Object.assign(newTask, savedTask); // adoptar UUID real de Supabase
 
       await auditLog('task', 'TAREA_CREADA', tipo.replace(/_/g,' ') + ' — ' + (patente||'sin patente') + ' — Prio: ' + prio);
       Audio.play('new_task');
@@ -14566,6 +14701,8 @@ async function llamarTicket(ticketId) {
   }
   if (STATE.usingSeed) {
     t.estado = 'llamado'; t.dock_id = dock.id; t.hora_llamado = new Date().toISOString();
+    { const yaEn = ymsPatenteYaAsignada(t.patente, { ambito: 'dock', excluirDockId: dock.id });
+      if (yaEn) { Audio.play('error'); notify('⛔ La patente ' + (t.patente||'') + ' ya está asignada a ' + yaEn + ' — resuelva esa asignación antes de reservar otro andén', 'error', 6000); return; } }
     dock.estado = 'reservado'; dock.patente_reservada = t.patente; dock.truck_id = t.visit_id; dock.hora_reserva = new Date().toISOString();
     ymsRegistrarEventoAnden(dock, 'RESERVADO', t.patente || '—', STATE.profile?.nombre || 'sistema', 'Llamado desde Turnomático');
   } else {
